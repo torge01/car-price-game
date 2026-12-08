@@ -1,0 +1,88 @@
+export const MIN_GUESS = 1_000;
+export const MAX_GUESS = 10_000_000_000;
+
+const MONTHS = [
+  "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+  "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+];
+
+export function formatThousands(n: number): string {
+  const r = Math.round(n);
+  const sign = r < 0 ? "-" : "";
+  return sign + String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+export function formatTL(n: number): string {
+  return `${formatThousands(n)} TL`;
+}
+
+export function formatMultiplier(m: number): string {
+  return `×${m.toFixed(2).replace(".", ",")}`;
+}
+
+function sig3(x: number): string {
+  return String(Number(x.toPrecision(3))).replace(".", ",");
+}
+
+export function formatShortTL(n: number): string {
+  if (n < 1_000) return String(Math.round(n));
+  const thousands = Number((n / 1_000).toPrecision(3));
+  if (thousands < 1_000) return `${sig3(n / 1_000)}B`;
+  return `${sig3(n / 1_000_000)}M`;
+}
+
+export function formatTurkishDate(isoDate: string): string {
+  const [, m, d] = isoDate.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]}`;
+}
+
+export type ParseResult =
+  | { ok: true; value: number }
+  | { ok: false; error: "empty" | "invalid" | "too_small" | "too_large" };
+
+export function parseTLInput(raw: string): ParseResult {
+  const s = raw.toLowerCase().replace(/₺|tl/g, "").replace(/\s+/g, "");
+  if (s === "") return { ok: false, error: "empty" };
+  const match = /^([\d.,]+)(milyon|bin|m|b)?$/.exec(s);
+  if (!match) return { ok: false, error: "invalid" };
+  const [, numPart, suffix] = match;
+  let num: number;
+  const millionSuffix = suffix === "milyon" || suffix === "m";
+  if (!millionSuffix && /^\d{1,3}(\.\d{3})+$/.test(numPart)) {
+    num = Number(numPart.replace(/\./g, ""));
+  } else {
+    const dec = numPart.replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(dec)) return { ok: false, error: "invalid" };
+    num = Number(dec);
+  }
+  if (millionSuffix) num *= 1_000_000;
+  else if (suffix === "bin" || suffix === "b") num *= 1_000;
+  const value = Math.round(num);
+  if (!Number.isFinite(value)) return { ok: false, error: "invalid" };
+  if (value < MIN_GUESS) return { ok: false, error: "too_small" };
+  if (value > MAX_GUESS) return { ok: false, error: "too_large" };
+  return { ok: true, value };
+}
+
+/**
+ * Live formatting for price inputs. Pure digits (or a grouped number such as "1.400.0") are re-grouped with
+ * thousands dots; anything else ("1.4m", "1,5 milyon", "850 bin", a trailing ".") stays exactly as typed.
+ */
+export function formatGuessInput(raw: string): string {
+  const s = raw;
+  if (s.trim() === "") return "";
+  if (!/^\d[\d.]*$/.test(s) || s.endsWith(".") || s.includes("..")) return raw;
+  const groups = s.split(".");
+  // One dot: "1.4000" is an auto-grouped number plus a typed digit; "1.4" is a decimal.
+  // Two or more dots: the user is typing groups by hand ("1.500.0" on the way to
+  // "1.500.000"), so regroup only when the inner groups are whole and the last one is
+  // whole or has one appended digit.
+  const grouped =
+    groups.length === 1 ||
+    (groups.length === 2
+      ? groups[1].length >= 3
+      : groups.slice(1, -1).every((g) => g.length === 3) &&
+        [3, 4].includes(groups[groups.length - 1].length));
+  if (!grouped) return raw;
+  return formatThousands(Number(s.replace(/\./g, "")));
+}

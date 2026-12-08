@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { Recent, Schedule } from '@/components/admin/Schedule';
+import type { ScheduledCar } from '@/server/admin/cars';
+
+afterEach(cleanup);
+const car = (id: string, playDate: string, position: number, status: ScheduledCar['status'], title = `Araba ${id}`): ScheduledCar => ({
+  id, title, status, playDate, position, photoCount: 2,
+});
+
+describe('Schedule', () => {
+  it('lists each day\'s cars with position, title, status badge and an edit link', () => {
+    const days = [
+      { date: '2026-12-08', filled: 2, live: false },
+      { date: '2026-12-09', filled: 0, live: false },
+    ];
+    render(<Schedule days={days} cars={[car('a', '2026-12-08', 1, 'approved'), car('b', '2026-12-08', 2, 'pulled'), car('c', '2026-12-08', 3, 'draft', '')]} />);
+    const a = screen.getByRole('link', { name: /Araba a/ });
+    expect(a.getAttribute('href')).toBe('/admin/cars/a');
+    expect(a.textContent).toContain('onaylı');
+    expect(screen.getByRole('link', { name: /Araba b/ }).textContent).toContain('yayından kaldırıldı');
+    const c = screen.getByRole('link', { name: /Başlıksız/ });
+    expect(c.textContent).toContain('taslak');
+    expect(c.getAttribute('href')).toBe('/admin/cars/c');
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+});
+
+describe('Recent', () => {
+  it('groups played cars by day, newest day first, and links pulled ones too', () => {
+    render(<Recent cars={[car('a', '2026-12-05', 1, 'approved'), car('b', '2026-12-06', 1, 'pulled')]} />);
+    const links = screen.getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/admin/cars/b', '/admin/cars/a']);
+    expect(links[0].textContent).toContain('yayından kaldırıldı');
+  });
+  it('says so when nothing was played', () => {
+    render(<Recent cars={[]} />);
+    expect(screen.getByText('Son 7 günde araba yok')).toBeTruthy();
+  });
+});

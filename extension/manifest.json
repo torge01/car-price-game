@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Oyuna ekle",
+  "version": "1.0.0",
+  "description": "Sahibinin ilanını oyuna taslak olarak ekler.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "offscreen"],
+  "host_permissions": ["https://*.shbdn.com/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://www.sahibinden.com/ilan/*"], "js": ["content.js"] }
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true }
+}
