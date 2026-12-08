@@ -15,9 +15,12 @@ const DETECT_FAILED = { boxes: [] as Box[], drop: false, warning: 'detect_failed
 
 const SYSTEM_PROMPT = `Sen ikinci el araç ilanı fotoğraflarını denetleyen bir yardımcısın. Her zaman report_regions aracını çağır.
 - Görünen her plakayı (kind: "plate"), telefon numarasını ("phone") ve iletişim/reklam metnini (galeri adı, web adresi, isim, "ara" yazıları; "contact") kapsayan sıkı bir kutu bildir.
+- Fotoğrafın bir köşesine basılmış ilan numarası etiketini (ör. "#1234567890", genelde sol üstte küçük yazı) her zaman kutula (kind: "listing_id"). Oyuncular bu numarayla ilanı ve fiyatı bulabilir.
+- İlan sitesinin fotoğrafın ortasından çapraz geçen soluk, yarı saydam logosunu/filigranını (site adı) KUTULAMA: o bir iletişim metni değildir ve bulanıklaştırılmaz.
+- Kutu yalnızca gerçekten görünen bir plaka ya da yazının üstüne konur; araç gövdesine, koltuğa ya da boş alana kutu koyma.
 - Kutular görüntüye göre normalize edilir: x, y sol üst köşe, w, h genişlik ve yükseklik; hepsi 0 ile 1 arasında.
 - Fotoğraf çoğunlukla yazıdan oluşuyorsa ya da bir ekran görüntüsüyse (ilan sayfası, mesajlaşma, belge) drop değerini true yap; aksi halde false.
-- Emin değilsen kutu ekle; hiçbir şey yoksa boş liste döndür.`;
+- Bir şeyin plaka, telefon ya da ilan numarası olduğundan emin değilsen yine kutula; hiçbir şey yoksa boş liste döndür.`;
 
 const REPORT_TOOL: Anthropic.Messages.Tool = {
   name: 'report_regions',
@@ -35,7 +38,7 @@ const REPORT_TOOL: Anthropic.Messages.Tool = {
             y: { type: 'number', description: 'Top edge, 0..1' },
             w: { type: 'number', description: 'Width, 0..1' },
             h: { type: 'number', description: 'Height, 0..1' },
-            kind: { type: 'string', enum: ['plate', 'phone', 'contact'] },
+            kind: { type: 'string', enum: ['plate', 'phone', 'contact', 'listing_id'] },
           },
           required: ['x', 'y', 'w', 'h'],
         },
@@ -47,6 +50,19 @@ const REPORT_TOOL: Anthropic.Messages.Tool = {
 };
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Share of a listing-number box's own size added on every side: in real photos the model's box cut off the last digits. */
+const LISTING_ID_PAD = 0.5;
+
+/** Widen a `listing_id` box before clamping; any other box (or a malformed one) passes through unchanged. */
+function padListingId(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null) return raw;
+  const o = raw as Record<string, unknown>;
+  if (o.kind !== 'listing_id' || !finite(o.x) || !finite(o.y) || !finite(o.w) || !finite(o.h)) return raw;
+  const px = o.w * LISTING_ID_PAD;
+  const py = o.h * LISTING_ID_PAD;
+  return { ...o, x: o.x - px, y: o.y - py, w: o.w + 2 * px, h: o.h + 2 * py };
+}
 
 /** Clamp a model-supplied box into the unit square; null when invalid or empty. */
 function clampBox(raw: unknown): Box | null | undefined {
@@ -91,7 +107,7 @@ export async function detectSensitiveRegions(
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') } },
-            { type: 'text', text: 'Bu fotoğraftaki plaka, telefon ve iletişim metinlerini bildir.' },
+            { type: 'text', text: 'Bu fotoğraftaki plaka, ilan numarası, telefon ve iletişim metinlerini bildir.' },
           ],
         },
       ],
@@ -112,7 +128,7 @@ export async function detectSensitiveRegions(
   if (!Array.isArray(o.boxes) || typeof o.drop !== 'boolean') return { ...DETECT_FAILED };
   const boxes: Box[] = [];
   for (const raw of o.boxes) {
-    const b = clampBox(raw);
+    const b = clampBox(padListingId(raw));
     if (b === undefined) return { ...DETECT_FAILED };
     if (b) boxes.push(b);
   }

@@ -149,6 +149,39 @@ describe('detectSensitiveRegions', () => {
     expect(Math.max(sent.width!, sent.height!)).toBeLessThanOrEqual(1024);
   });
 
+  it('asks for the listing-number tag and tells the model to leave the site watermark alone', async () => {
+    const { ai, create } = client(() => reply({ boxes: [], drop: false }));
+    await detectSensitiveRegions(ai, image);
+    const arg = create.mock.calls[0][0] as unknown as {
+      system: string;
+      tools: { input_schema: { properties: { boxes: { items: { properties: { kind: { enum: string[] } } } } } } }[];
+    };
+    expect(arg.system).toContain('ilan numarası');
+    expect(arg.system).toContain('filigran');
+    expect(arg.tools[0].input_schema.properties.boxes.items.properties.kind.enum).toContain('listing_id');
+  });
+
+  it('pads listing-number boxes by half their size on every side (the model draws them too tight)', async () => {
+    const { ai } = client(() => reply({
+      boxes: [
+        { x: 0.1, y: 0.1, w: 0.2, h: 0.04, kind: 'listing_id' },
+        { x: 0.5, y: 0.5, w: 0.2, h: 0.1, kind: 'plate' },
+      ],
+      drop: false,
+    }));
+    const r = await detectSensitiveRegions(ai, image);
+    expect(r.boxes).toHaveLength(2);
+    const [id, plate] = r.boxes;
+    expect(id.x).toBeCloseTo(0);
+    expect(id.y).toBeCloseTo(0.08);
+    expect(id.w).toBeCloseTo(0.4);
+    expect(id.h).toBeCloseTo(0.08);
+    expect(plate.x).toBeCloseTo(0.5);
+    expect(plate.y).toBeCloseTo(0.5);
+    expect(plate.w).toBeCloseTo(0.2);
+    expect(plate.h).toBeCloseTo(0.1);
+  });
+
   it('clamps out-of-range boxes into 0..1 and drops empty ones', async () => {
     const { ai } = client(() =>
       reply({ boxes: [{ x: -0.2, y: 0.9, w: 0.5, h: 0.5 }, { x: 0.5, y: 0.5, w: 0, h: 0.2 }, { x: 2, y: 2, w: 1, h: 1 }], drop: true }),

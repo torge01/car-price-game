@@ -24,16 +24,15 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 
 ## Chat 1 — Final review + fix wave: DONE (2026-12-08)
 
-## Chat 2 — Extension check on a real listing (owner + Claude)
+## Chat 2 — Extension check on a real listing: DONE (2026-12-08)
 
-- Run the app locally, build the extension (`node extension/build.mjs`) and load `extension/dist` unpacked in Chrome 116+.
-- The owner clicks "Oyuna ekle" on one real listing: a long one with 15+ photos, so the create takes over 30 s.
-- Check:
-  - the draft title,
-  - the photo count matches the gallery (no "similar listings" photos),
-  - plates are blurred,
-  - "not scanned" photos are flagged,
-  - approve into tomorrow works.
+- One real listing with 15 photos: title, city, specs and description correct; 15 photos, no "similar listings" photos; plates blurred; approve into tomorrow works (after trimming to the 12-photo cap, by design).
+- Found and fixed in `src/server/admin/photos.ts`: the listing-number tag printed in the photo corner (lets players look up the price) was left visible, and many blur boxes landed on the car body (the model chased the site's faint diagonal watermark). The prompt now asks for a `listing_id` box and says to leave the watermark alone; `listing_id` boxes are padded by half their size. Re-run on the same photos: tag hidden on all 3 photos, plates blurred, no body blurs.
+- Not exercised: the create took ~6-7 s, so the >30 s keep-alive path was not hit; no photo failed its scan, so the "not scanned" badge was not seen (both covered by tests).
+- Owner confirmed the listing's own gallery showed 15 photos: the count matches.
+- Test caveat: `tests/server/photos.test.ts` "photos changed between read and write" expects an empty local `photos` bucket; run `npx supabase db reset` before `npm test` after any manual draft.
+- Local setup used: `.env.local` (gitignored; local test tokens, admin `owner@local.test`, owner pastes `ANTHROPIC_API_KEY`), sign-in links land in Mailpit at http://127.0.0.1:54324. After `db reset`, recreate the admin user (auth admin API with the local service-role key, `email_confirm: true`).
+- The owner created the Anthropic key in Chat 2 (type "Somewhere else", name `car-price-game`); reuse it in Chat 3. $10 monthly spend limit is set. The key expires after 6 months (around 2027-06-08): before then, create a new key and replace `ANTHROPIC_API_KEY` on Vercel, or adding cars stops working (the game itself keeps running).
 
 ## Chat 3 — Deploy (owner creates the accounts)
 
