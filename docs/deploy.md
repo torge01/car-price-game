@@ -47,7 +47,7 @@ Supabase stores the database, the photos and the admin login.
    - the **anon** (public) key
    - the **service_role** key (this is secret)
 
-   Newer dashboards may label these as "publishable" and "secret" keys. Use the same values in the matching variables.
+   Newer dashboards label these as "publishable" and "secret" keys, and show the old `anon` / `service_role` keys under **Legacy API keys**. Supabase retires the legacy keys in early 2027, so use the new ones: the **publishable** key (`sb_publishable_…`) goes into `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the **secret** key (`sb_secret_…`) goes into `SUPABASE_SERVICE_ROLE_KEY`. The variable names stay the same.
 
 ### 2.1 Apply the database migrations
 
@@ -57,12 +57,14 @@ The database tables are defined in the `supabase/migrations` folder of this repo
 npm install
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
-npx supabase db push
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
 ```
 
 - `supabase login` opens a browser window. Approve it.
 - `supabase link` asks for the database password you saved in step 2.
-- `supabase db push` applies migrations `0001` to `0004`. It should end without errors.
+- `--remote` matters: this version of the Supabase tool (3.x) aims at the local Docker copy by default. The first line it prints names the target; it must say your project, not `local stack`.
+- `--dry-run` only lists what would be applied: migrations `0001` to `0004`. Then run the real `db push --remote`, answer `Y`, and it should end without errors.
 
 If `db push` reports an error, copy the message and do not continue until it is resolved.
 
@@ -129,6 +131,8 @@ Keep the secret variables out of screenshots and chat messages. Only the server 
 
 5. Click **Deploy** and wait for the build to finish.
 6. Vercel gives you the address of the site, for example `https://<your-site>`. Write it down, and go back to step 3 if you have not yet entered it in Supabase.
+
+**Function region.** `vercel.json` also sets `"regions": ["fra1"]`, so the server code runs in Frankfurt, next to a Supabase project in Central EU (Frankfurt). Vercel's default is Washington, D.C., which would add a transatlantic round trip to every database call. If you chose a different Supabase region, change `fra1` to the matching Vercel region.
 
 **Vercel Cron.** The file `vercel.json` in the repository tells Vercel to call `/api/cron/cleanup` every day at 01:00 UTC. Vercel sends the `CRON_SECRET` automatically with each call, so you do not need to do anything else. After the first deploy, look for the cron job in the project's Vercel dashboard (under its Cron Jobs section). If it is not there, check that `vercel.json` is in the repository root.
 
