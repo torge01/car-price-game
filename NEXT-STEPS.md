@@ -12,6 +12,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Local dev: Docker must be running. The disk is nearly full, so use the reduced Supabase stack:
   `npx supabase start -x studio,edge-runtime,logflare,postgres-meta,imgproxy,realtime,vector`
   `npm test` wipes the seeded day, so run `npx supabase db reset` before `npm run dev` / `npm run e2e`.
+- Commits must carry the GitHub account's email or Vercel (Hobby) blocks the deploy ("Deployment was blocked"). This repo's `git config user.email` is set to the GitHub no-reply address `163852946+torge01@users.noreply.github.com` (set 2026-12-09; before that commits said just `emir` and deploys from deda77c on were blocked).
 - Known, accepted: no rate limit on `/api/guess` in code (optional Vercel Firewall rule in deploy.md step 7.1).
 - Live at https://car-price-game.vercel.app (Vercel Hobby, functions in `fra1`). Private repo: https://github.com/torge01/car-price-game (`gh` logged in as torge01 on the owner's Mac). Supabase project `car-price-game`, ref `goqnhyrwfkjadvwecgwe`, Central EU (Frankfurt), free plan.
 
