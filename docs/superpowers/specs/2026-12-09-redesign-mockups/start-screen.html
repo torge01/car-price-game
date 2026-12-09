@@ -1,0 +1,69 @@
+<h2>The new start screen (option A)</h2>
+<p class="subtitle">Everyone lands here first. What it shows depends on how far you got today. Below: three phone states, then the same screen on a computer.</p>
+
+<style>
+  .row { display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; margin:16px 0 32px; }
+  .cap { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin-bottom:8px; }
+  .phone { width:260px; height:520px; border:10px solid #222; border-radius:34px; background:#fff; color:#111; overflow:hidden; display:flex; flex-direction:column; font-family:system-ui, sans-serif; }
+  .pc { width:720px; height:420px; border:10px solid #222; border-radius:12px; background:#fff; color:#111; overflow:hidden; display:flex; flex-direction:column; font-family:system-ui, sans-serif; }
+  .scr { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; gap:10px; }
+  .logo { font-size:26px; font-weight:900; letter-spacing:-.02em; }
+  .logo span { color:#16a34a; }
+  .date { font-size:13px; color:#666; }
+  .steps { font-size:13px; color:#444; line-height:1.7; margin:6px 0; }
+  .btn { background:#16a34a; color:#fff; font-weight:800; border-radius:14px; padding:14px 0; width:100%; font-size:16px; }
+  .btn2 { border:2px solid #16a34a; color:#16a34a; font-weight:800; border-radius:14px; padding:11px 0; width:100%; font-size:14px; }
+  .dots { display:flex; gap:6px; justify-content:center; }
+  .dots i { width:10px; height:10px; border-radius:50%; background:#d4d4d4; display:block; }
+  .dots i.on { background:#16a34a; }
+  .score { font-size:44px; font-weight:900; line-height:1; }
+  .muted { font-size:12px; color:#777; }
+  .note { font-size:13px; max-width:720px; line-height:1.5; }
+</style>
+
+<div class="row">
+  <div>
+    <div class="cap">1 · Not played yet</div>
+    <div class="phone"><div class="scr">
+      <div class="logo">Arabayı <span>Fiyatla</span></div>
+      <div class="date">9 Aralık · bugünün 5 arabası hazır</div>
+      <div class="steps">📷 İlana bak<br>💬 Fiyatını tahmin et<br>🎯 Ne kadar yakınsan o kadar iyi</div>
+      <div class="btn">Başla</div>
+    </div></div>
+  </div>
+
+  <div>
+    <div class="cap">2 · Left halfway</div>
+    <div class="phone"><div class="scr">
+      <div class="logo">Arabayı <span>Fiyatla</span></div>
+      <div class="date">9 Aralık</div>
+      <div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="muted">2 / 5 araba tahmin edildi</div>
+      <div class="btn">Devam et</div>
+    </div></div>
+  </div>
+
+  <div>
+    <div class="cap">3 · Finished today</div>
+    <div class="phone"><div class="scr">
+      <div class="logo">Arabayı <span>Fiyatla</span></div>
+      <div class="date">9 Aralık</div>
+      <div class="muted">Günlük skorun</div>
+      <div class="score">×1,4</div>
+      <div class="muted">%72 oyuncudan daha iyisin</div>
+      <div class="btn">Sonucu paylaş</div>
+      <div class="btn2">Sonuçları gör</div>
+      <div class="muted">Yeni arabalar 14:32:10 sonra</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="cap">Same "not played yet" screen on a computer or TV</div>
+<div class="pc"><div class="scr" style="gap:14px">
+  <div class="logo" style="font-size:44px">Arabayı <span>Fiyatla</span></div>
+  <div class="date" style="font-size:16px">9 Aralık · bugünün 5 arabası hazır</div>
+  <div class="steps" style="font-size:16px">📷 İlana bak &nbsp;·&nbsp; 💬 Fiyatını tahmin et &nbsp;·&nbsp; 🎯 Ne kadar yakınsan o kadar iyi</div>
+  <div class="btn" style="width:280px">Başla</div>
+</div></div>
+
+<p class="note" style="margin-top:20px">During the game, the name at the top of each car screen becomes a tap-able link back here. The final results screen gets a <b>Ana sayfa</b> (home) button too.</p>
