@@ -15,20 +15,29 @@ export function ListingView({ car }: { car: PublicCar }) {
   const place = [car.city, car.district].filter(Boolean).join(" / ");
   const date = car.listedOn ? `${strings.listedOn} ${formatTurkishDate(car.listedOn)}` : "";
   const sub = [place, date].filter(Boolean).join(" · ");
-  const fuelGear = [s.fuel, s.gearbox].filter(Boolean).join(" / ");
 
-  const rows: [string, string | null][] = [
+  // Same rows, same order as the listing site; `danger` marks a row the player must not miss.
+  const rows: [string, string | null, boolean?][] = [
+    [strings.specMake, s.make],
+    [strings.specSeries, s.series],
+    [strings.specModel, s.model],
     [strings.specYear, s.year != null ? String(s.year) : null],
+    [strings.specFuel, s.fuel],
+    [strings.specGearbox, s.gearbox],
+    [strings.specCondition, s.condition],
     [strings.specKm, s.km != null ? formatThousands(s.km) : null],
-    [strings.specFuelGearbox, fuelGear || null],
-    [strings.specColor, s.color],
     [strings.specBody, s.bodyType],
     [strings.specPower, s.enginePower],
+    [strings.specEngineSize, s.engineSize],
     [strings.specDrive, s.drivetrain],
+    [strings.specColor, s.color],
+    [strings.specWarranty, s.warranty],
+    [strings.specHeavyDamage, s.heavyDamage == null ? null : s.heavyDamage ? strings.yes : strings.no, s.heavyDamage === true],
+    [strings.specPlate, s.plateOrigin],
+    [strings.specSeller, s.sellerType],
     [strings.specPainted, parts(s.paintedParts)],
     [strings.specChanged, parts(s.changedParts)],
     [strings.specDamage, s.damageRecordTL != null ? formatTL(s.damageRecordTL) : null],
-    [strings.specSeller, s.sellerType],
   ];
 
   return (
@@ -43,9 +52,9 @@ export function ListingView({ car }: { car: PublicCar }) {
         <tbody>
           {rows
             .filter(([, v]) => v !== null)
-            .map(([label, value]) => (
-              <tr key={label} className="border-b border-neutral-100">
-                <td className="py-1.5 w-[45%] text-neutral-500 align-top">{label}</td>
+            .map(([label, value, danger]) => (
+              <tr key={label} className={`border-b border-neutral-100${danger ? " text-red-700 font-bold" : ""}`}>
+                <td className={`py-1.5 w-[45%] align-top ${danger ? "" : "text-neutral-500"}`}>{label}</td>
                 <td className="py-1.5 break-words">{value}</td>
               </tr>
             ))}

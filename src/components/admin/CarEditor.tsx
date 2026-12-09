@@ -261,8 +261,8 @@ export default function CarEditor({ car }: { car: EditorData }) {
           <legend className="px-1 text-sm font-bold">{a.specsTitle}</legend>
           <Field label={strings.specYear}><input className={inputCls} inputMode="numeric" value={specs.year} onChange={setSpec("year")} /></Field>
           <Field label={strings.specKm}><input className={inputCls} inputMode="numeric" value={specs.km} onChange={setSpec("km")} /></Field>
-          <Field label={a.specFuel}><input className={inputCls} value={specs.fuel} onChange={setSpec("fuel")} /></Field>
-          <Field label={a.specGearbox}><input className={inputCls} value={specs.gearbox} onChange={setSpec("gearbox")} /></Field>
+          <Field label={strings.specFuel}><input className={inputCls} value={specs.fuel} onChange={setSpec("fuel")} /></Field>
+          <Field label={strings.specGearbox}><input className={inputCls} value={specs.gearbox} onChange={setSpec("gearbox")} /></Field>
           <Field label={strings.specColor}><input className={inputCls} value={specs.color} onChange={setSpec("color")} /></Field>
           <Field label={strings.specBody}><input className={inputCls} value={specs.bodyType} onChange={setSpec("bodyType")} /></Field>
           <Field label={strings.specPower}><input className={inputCls} value={specs.enginePower} onChange={setSpec("enginePower")} /></Field>

@@ -42,13 +42,55 @@ describe("ListingView", () => {
   it("omits rows with null values", () => {
     render(<ListingView car={makeCar({ sellerType: null })} />);
     expect(screen.queryByText("Kimden")).toBeNull();
-    expect(screen.queryByText("Kasa tipi")).toBeNull();
+    expect(screen.queryByText("Kasa Tipi")).toBeNull();
   });
   it("shows optional rows when present", () => {
     render(<ListingView car={makeCar({ bodyType: "Sedan", enginePower: "120 HP", drivetrain: "Önden" })} />);
-    expect(screen.getByText("Kasa tipi")).toBeTruthy();
-    expect(screen.getByText("Motor gücü")).toBeTruthy();
+    expect(screen.getByText("Kasa Tipi")).toBeTruthy();
+    expect(screen.getByText("Motor Gücü")).toBeTruthy();
     expect(screen.getByText("Çekiş")).toBeTruthy();
+  });
+});
+
+const FULL = {
+  make: "Porsche", series: "911", model: "Turbo", year: 2008, km: 123000, fuel: "Benzin", gearbox: "Otomatik",
+  condition: "İkinci El", bodyType: "Coupe", enginePower: "480 hp", engineSize: "3600 cc", drivetrain: "4WD (Sürekli)",
+  color: "Füme", warranty: "Hayır", heavyDamage: false, plateOrigin: "Türkiye (TR) Plakalı", sellerType: "Galeriden",
+  paintedParts: [], changedParts: [], damageRecordTL: 5000,
+};
+const labels = (container: HTMLElement) => Array.from(container.querySelectorAll("tr td:first-child")).map((td) => td.textContent);
+const rowOf = (label: string) => screen.getByText(label).closest("tr")!;
+
+describe("ListingView detail rows", () => {
+  it("lists the rows in the listing site's order", () => {
+    const { container } = render(<ListingView car={{ ...makeCar(), specs: FULL }} />);
+    expect(labels(container)).toEqual([
+      "Marka", "Seri", "Model", "Yıl", "Yakıt", "Vites", "Araç Durumu", "KM", "Kasa Tipi", "Motor Gücü", "Motor Hacmi",
+      "Çekiş", "Renk", "Servis Garantisi", "Ağır Hasar Kayıtlı", "Plaka / Uyruk", "Kimden", "Boyalı", "Değişen", "Hasar kaydı",
+    ]);
+    expect(rowOf("Yakıt").textContent).toContain("Benzin");
+    expect(rowOf("Vites").textContent).toContain("Otomatik");
+  });
+  it("shows ağır hasar Evet in bold red", () => {
+    render(<ListingView car={makeCar({ heavyDamage: true })} />);
+    const row = rowOf("Ağır Hasar Kayıtlı");
+    expect(row.textContent).toContain("Evet");
+    expect(row.className).toContain("text-red-700");
+    expect(row.className).toContain("font-bold");
+  });
+  it("shows ağır hasar Hayır like any other row", () => {
+    render(<ListingView car={makeCar({ heavyDamage: false })} />);
+    const row = rowOf("Ağır Hasar Kayıtlı");
+    expect(row.textContent).toContain("Hayır");
+    expect(row.className).not.toContain("text-red");
+  });
+  it("hides ağır hasar when unknown", () => {
+    render(<ListingView car={makeCar({ heavyDamage: null })} />);
+    expect(screen.queryByText("Ağır Hasar Kayıtlı")).toBeNull();
+  });
+  it("shows only the filled rows of an old car", () => {
+    const { container } = render(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, year: 2015 } }} />);
+    expect(labels(container)).toEqual(["Yıl", "Boyalı", "Değişen"]);
   });
 });
 
