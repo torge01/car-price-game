@@ -7,7 +7,7 @@ import { extractListing, htmlToText } from '@/server/admin/extract';
 const html = readFileSync(path.resolve(__dirname, '../fixtures/listing.html'), 'utf8');
 
 const valid = {
-  make: 'Renault', model: 'Megane', engine: '1.5 dCi', trim: 'Icon',
+  make: 'Renault', series: 'Megane', model: '1.5 dCi Icon',
   city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01',
   year: 2019, km: 98000, fuel: 'Dizel', gearbox: 'Otomatik', color: 'Gri',
   bodyType: 'Sedan', enginePower: '110 hp', drivetrain: 'Önden Çekiş',
@@ -86,7 +86,7 @@ describe('extractListing', () => {
     const r = await extractListing(ai, 't');
     expect(r.title).toBe('Renault');
     expect(r.description).toBe('');
-    expect(r.warnings).toEqual(['missing:model', 'missing:description']);
+    expect(r.warnings).toEqual(['missing:series', 'missing:model', 'missing:description']);
   });
 
   it('parses a string km and drops wrong types', async () => {
@@ -97,6 +97,49 @@ describe('extractListing', () => {
     expect(r.specs.paintedParts).toEqual([]);
     expect(r.specs.fuel).toBeNull();
     expect(r.warnings).toEqual(expect.arrayContaining(['invalid:fuel', 'invalid:year', 'invalid:paintedParts']));
+  });
+
+  it('reads the listing site\'s detail rows into the new fields and builds the title from Marka Seri Model', async () => {
+    const { ai } = fakeClient(() => toolReply({
+      make: 'Porsche', series: '911', model: 'Turbo', condition: 'İkinci El', engineSize: '3600 cc',
+      warranty: 'Hayır', heavyDamage: false, plateOrigin: 'Türkiye (TR) Plakalı', description: 'x',
+    }));
+    const r = await extractListing(ai, 't');
+    expect(r.title).toBe('Porsche 911 Turbo');
+    expect(r.specs).toMatchObject({
+      make: 'Porsche', series: '911', model: 'Turbo', condition: 'İkinci El', engineSize: '3600 cc',
+      warranty: 'Hayır', heavyDamage: false, plateOrigin: 'Türkiye (TR) Plakalı',
+    });
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('reads ağır hasar given as text', async () => {
+    const cases: [unknown, boolean | null][] = [
+      ['Evet', true], ['Hayır', false], ['var', true], [' YOK ', false], [true, true], ['belki', null],
+    ];
+    for (const [given, want] of cases) {
+      const { ai } = fakeClient(() => toolReply({ ...valid, heavyDamage: given }));
+      const r = await extractListing(ai, 't');
+      expect(r.specs.heavyDamage, String(given)).toBe(want);
+      expect(r.warnings.includes('invalid:heavyDamage'), String(given)).toBe(want === null);
+    }
+  });
+
+  it('builds the title from make and model when Seri is missing', async () => {
+    const { ai } = fakeClient(() => toolReply({ ...valid, series: null }));
+    const r = await extractListing(ai, 't');
+    expect(r.title).toBe('Renault 1.5 dCi Icon');
+    expect(r.warnings).toContain('missing:series');
+  });
+
+  it('asks the AI for the new rows and no longer for engine / trim', async () => {
+    const { ai, create } = fakeClient(() => toolReply(valid));
+    await extractListing(ai, 't');
+    const tool = (create.mock.calls[0][0] as unknown as { tools: { input_schema: { properties: Record<string, unknown> } }[] }).tools[0];
+    const keys = Object.keys(tool.input_schema.properties);
+    expect(keys).toEqual(expect.arrayContaining(['series', 'condition', 'engineSize', 'warranty', 'heavyDamage', 'plateOrigin']));
+    expect(keys).not.toContain('engine');
+    expect(keys).not.toContain('trim');
   });
 
   it('flags amounts in AI-proposed text', async () => {

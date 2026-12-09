@@ -37,8 +37,9 @@ export function htmlToText(html: string): string {
 }
 
 const SYSTEM_PROMPT = `Sen Türkçe ikinci el araç ilanlarını işleyen bir veri çıkarma yardımcısısın. Kullanıcı bir ilan sayfasının düz metnini verir. Her zaman save_listing aracını çağır.
-- Marka, model, motor, donanım/paket ve teknik özellikleri ilandan çıkar; ilanda yoksa null (listeler için boş liste) bırak. Tahmin etme.
-- Başlığı (satıcının reklam başlığını) kullanma; make/model/engine/trim alanlarını ayrı ayrı doldur.
+- Teknik özellikleri ilandaki özellik satırlarından çıkar; ilanda yoksa null (listeler için boş liste) bırak. Tahmin etme.
+- Başlığı (satıcının reklam başlığını) kullanma; make/series/model alanlarını ilandaki Marka, Seri ve Model satırlarından ayrı ayrı al.
+- heavyDamage: ilandaki "Ağır Hasar Kayıtlı" satırı Evet ise true, Hayır ise false; satır yoksa null.
 - description alanı için açıklamayı yeniden yaz: yalnızca aracla ilgili gerçekleri (bakım, lastik, aksesuar, durum, donanım) tut.
 - Şunları kesinlikle kaldır: telefon numaraları, fiyatlar ve fiyat ipuçları ("son fiyat", "pazarlık payı ...", "takas", rakam içeren bütçe ifadeleri), kişi isimleri, galeri/mağaza/bayi adları, URL'ler, ilan numaraları, iletişim yönlendirmeleri ("arayın", "WhatsApp'tan yazın").
 - Sayısal alanlar (year, km, damageRecordTL) birim içermeyen sayı olmalıdır. listedOn YYYY-MM-DD biçiminde olmalıdır.
@@ -55,9 +56,13 @@ const SAVE_LISTING_TOOL: Anthropic.Messages.Tool = {
     type: 'object',
     properties: {
       make: str('Marka, e.g. Renault'),
-      model: str('Seri/model, e.g. Megane'),
-      engine: str('Motor, e.g. 1.5 dCi'),
-      trim: str('Donanım/paket, e.g. Icon'),
+      series: str('Seri, e.g. Megane veya 911'),
+      model: str('Model, ilandaki Model satırı, e.g. 1.5 dCi Icon veya Turbo'),
+      condition: str('Araç Durumu, e.g. İkinci El veya Sıfır'),
+      engineSize: str('Motor Hacmi, e.g. 1461 cc'),
+      warranty: str('Servis Garantisi, ilandaki gibi, e.g. Hayır'),
+      heavyDamage: { type: ['boolean', 'null'], description: 'Ağır Hasar Kayıtlı: Evet = true, Hayır = false' },
+      plateOrigin: str('Plaka / Uyruk, e.g. Türkiye (TR) Plakalı'),
       city: str('İl'),
       district: str('İlçe'),
       listedOn: str('İlan tarihi, YYYY-MM-DD'),
@@ -99,6 +104,16 @@ function toStrList(v: unknown): string[] | null {
   return v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter(Boolean);
 }
 
+/** Evet/Var -> true, Hayır/Yok -> false (any case, trimmed); anything else -> null. */
+function toYesNo(v: unknown): boolean | null {
+  if (typeof v === 'boolean') return v;
+  if (typeof v !== 'string') return null;
+  const t = v.trim().toLocaleLowerCase('tr');
+  if (t === 'evet' || t === 'var') return true;
+  if (t === 'hayır' || t === 'yok') return false;
+  return null;
+}
+
 function emptyResult(warnings: string[]): ExtractResult {
   return {
     title: '', city: null, district: null, listedOn: null, description: '', warnings,
@@ -130,6 +145,12 @@ function fromToolInput(input: unknown): ExtractResult {
     if (v === null) warn(`invalid:${k}`);
     return v;
   };
+  const yesNo = (k: string): boolean | null => {
+    if (!present(k)) return null;
+    const v = toYesNo(o[k]);
+    if (v === null) warn(`invalid:${k}`);
+    return v;
+  };
   const list = (k: string): string[] => {
     if (!present(k)) return [];
     const v = toStrList(o[k]);
@@ -137,11 +158,11 @@ function fromToolInput(input: unknown): ExtractResult {
     return v ?? [];
   };
 
-  const make = text('make', true);
-  const model = text('model', true);
-  const engine = text('engine');
-  const trim = text('trim');
-  r.title = [make, model, engine, trim].filter(Boolean).join(' ');
+  const s = r.specs;
+  s.make = text('make', true);
+  s.series = text('series', true);
+  s.model = text('model', true);
+  r.title = [s.make, s.series, s.model].filter(Boolean).join(' ');
   r.city = text('city');
   r.district = text('district');
   const listedOn = text('listedOn');
@@ -149,7 +170,6 @@ function fromToolInput(input: unknown): ExtractResult {
   else r.listedOn = listedOn;
   r.description = text('description', true) ?? '';
 
-  const s = r.specs;
   const year = number('year');
   if (year !== null && (!Number.isInteger(year) || year < 1950 || year > 2100)) warn('invalid:year');
   else s.year = year;
@@ -162,6 +182,11 @@ function fromToolInput(input: unknown): ExtractResult {
   s.enginePower = text('enginePower');
   s.drivetrain = text('drivetrain');
   s.sellerType = text('sellerType');
+  s.condition = text('condition');
+  s.engineSize = text('engineSize');
+  s.warranty = text('warranty');
+  s.plateOrigin = text('plateOrigin');
+  s.heavyDamage = yesNo('heavyDamage');
   s.paintedParts = list('paintedParts');
   s.changedParts = list('changedParts');
   // AI-proposed text must not carry phones, amounts or contact hints.
