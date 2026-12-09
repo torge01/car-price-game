@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-08)
+## Where things stand (2026-12-09)
 
 - Everything is on `main` (one squash commit; the build branch was deleted). All 14 plan tasks built and reviewed; final Opus whole-branch review done, its one fix wave applied and re-reviewed clean. 337 tests green, lint and build clean.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`
@@ -13,7 +13,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
   `npx supabase start -x studio,edge-runtime,logflare,postgres-meta,imgproxy,realtime,vector`
   `npm test` wipes the seeded day, so run `npx supabase db reset` before `npm run dev` / `npm run e2e`.
 - Known, accepted: no rate limit on `/api/guess` in code (optional Vercel Firewall rule in deploy.md step 7.1).
-- Not on GitHub yet. When everything is set, create a PRIVATE GitHub repo and push `main`.
+- Live at https://car-price-game.vercel.app (Vercel Hobby, functions in `fra1`). Private repo: https://github.com/torge01/car-price-game (`gh` logged in as torge01 on the owner's Mac). Supabase project `car-price-game`, ref `goqnhyrwfkjadvwecgwe`, Central EU (Frankfurt), free plan.
 
 ## Owner preferences (binding)
 
@@ -34,8 +34,16 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Local setup used: `.env.local` (gitignored; local test tokens, admin `owner@local.test`, owner pastes `ANTHROPIC_API_KEY`), sign-in links land in Mailpit at http://127.0.0.1:54324. After `db reset`, recreate the admin user (auth admin API with the local service-role key, `email_confirm: true`).
 - The owner created the Anthropic key in Chat 2 (type "Somewhere else", name `car-price-game`); reuse it in Chat 3. $10 monthly spend limit is set. The key expires after 6 months (around 2027-06-08): before then, create a new key and replace `ANTHROPIC_API_KEY` on Vercel, or adding cars stops working (the game itself keeps running).
 
-## Chat 3 — Deploy (owner creates the accounts)
+## Chat 3 — Deploy: DONE (2026-12-09)
 
-- Follow `docs/deploy.md`.
-- The owner creates the Supabase, Vercel and Anthropic accounts, keys and the spend limit. Claude guides, verifies, and never enters passwords or keys itself.
-- Finish with the checklist at the end of `docs/deploy.md`, including `curl` on the cron route → 401.
+- Every `docs/deploy.md` step 7 check passed on the live site: magic-link login to `/admin`; a real 15+ photo listing via the extension (details right, no "not scanned" badge, one missed plate blurred by hand); approve into the next day (after trimming to 12 photos); car reopened from `/admin` and one photo removed; phone shows "Bugünün arabaları yakında"; `/api/cron/cleanup` without the secret → 401; region header `fra1::fra1`.
+- Not confirmed: whether the create took over 30 s (owner did not time it). Covered by tests.
+- Choices made: Supabase "Data access" = Data API on, auto-grant new tables on, auto-RLS on. New Supabase keys used (publishable → `NEXT_PUBLIC_SUPABASE_ANON_KEY`, secret → `SUPABASE_SERVICE_ROLE_KEY`) because legacy keys retire in early 2027; the legacy keys are saved as a fallback. Vercel's suggested Supabase integration was skipped. Vercel Firewall rule `limit guesses`: `/api/guess`, 30 requests / 60 s per IP, deny (tested: request 31 → 403).
+- Gotchas fixed in `docs/deploy.md`: Supabase CLI 3.x needs `db push --remote` (it targets the local stack by default); `openssl … | pbcopy` copies a trailing line break, which Vercel rejects in `CRON_SECRET`.
+- Reminder: the Anthropic key expires around 2027-06-08; replace `ANTHROPIC_API_KEY` on Vercel before then and redeploy.
+
+## Chat 4 — Owner's wish list from the first live car (not started)
+
+- Missing listing details: Motor hacmi, Araç durumu (sıfır/ikinci el), garanti, ağır hasar kaydı, plaka/uyruk. Marka/Seri/Model are only merged into the title; owner may want them shown separately. Needs: extraction schema (`src/server/admin/extract.ts`), `Specs` type (`src/lib/types.ts`), review page, game display, tests.
+- Over-blurring: the photo check still adds some random blur boxes (not on plates/tags) and missed one plate on a real listing. Tune the prompt in `src/server/admin/photos.ts`.
+- Approve with more than 12 photos only says "En fazla 12 fotoğraf olabilir": show how many to remove, or a running "15 / 12" counter on the review page.

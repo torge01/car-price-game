@@ -234,6 +234,9 @@ Anyone can send guesses to `/api/guess`, and the game does not sign or throttle 
 - Open the options page and click **Kaydet** again, then accept the permission prompt. Chrome asks again when an address changes.
 - Check the Supabase address field, if you filled it in.
 
+**The build stops with `INVALID_CRON_SECRET` ("contains leading or trailing whitespace").**
+- The value has a hidden space or line break, often from copying terminal output (for example `openssl rand -hex 32 | pbcopy` copies the final line break too). Copy the value, run `pbpaste | tr -d '[:space:]' | pbcopy` to strip it, check with `pbpaste | wc -c` (64 for the two secrets), then paste it into Vercel and your password manager again and redeploy. Do the same for `EXTENSION_TOKEN`: Vercel does not check it, but a hidden line break makes the extension report a wrong key.
+
 **The cron route returns something other than 401 without the secret.**
 - Check that `CRON_SECRET` is set in Vercel and that you redeployed after setting it. If it is missing, the route refuses every call, which is the safe behaviour.
 
