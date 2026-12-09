@@ -3,7 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { Db } from '@/lib/supabase/admin';
 import { extractListing, htmlToText, type ExtractResult } from '@/server/admin/extract';
 import { detectSensitiveRegions, processPhoto } from '@/server/admin/photos';
-import type { CarSpecs } from '@/lib/types';
+import { EMPTY_SPECS } from '@/lib/specs';
 
 export const MAX_PHOTOS = 20;
 const CONCURRENCY = 4;
@@ -20,11 +20,6 @@ export class DraftInputError extends Error {
 }
 
 export const isUploadPath = (v: unknown): v is string => typeof v === 'string' && UPLOAD_PATH.test(v) && !v.includes('..');
-
-const EMPTY_SPECS: CarSpecs = {
-  year: null, km: null, fuel: null, gearbox: null, color: null, bodyType: null, enginePower: null,
-  drivetrain: null, paintedParts: [], changedParts: [], damageRecordTL: null, sellerType: null,
-};
 
 /** Runs `fn` over `items` with at most `limit` in flight; results keep input order. */
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {

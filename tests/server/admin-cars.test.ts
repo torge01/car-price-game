@@ -2,7 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDb, seedDay, testDb } from '../helpers/db';
-import { approveCar, deleteDraft, listDrafts, listScheduledCars, listUpcoming, pullCar, updateCar } from '@/server/admin/cars';
+import { approveCar, deleteDraft, getCarForEdit, listDrafts, listScheduledCars, listUpcoming, pullCar, updateCar } from '@/server/admin/cars';
+import { EMPTY_SPECS } from '@/lib/specs';
 import { getTodayState } from '@/server/game';
 import { istanbulDate } from '@/lib/day';
 
@@ -245,6 +246,28 @@ describe('updateCar', () => {
     expect(await updateCar(db, id, { title: 5 as unknown as string })).toEqual({ ok: false, error: 'invalid_field' });
     expect(await updateCar(db, id, { specs: { year: 'x' } as never })).toEqual({ ok: false, error: 'invalid_field' });
     expect(await updateCar(db, id, { city: null, district: 'Kadıköy', title: 'Yeni' })).toEqual({ ok: true });
+  });
+
+  it('stores the new detail fields and rejects a text ağır hasar value', async () => {
+    const id = await draft();
+    const specs = { ...EMPTY_SPECS, heavyDamage: true, engineSize: '1461 cc', series: 'Megane' };
+    expect(await updateCar(db, id, { specs })).toEqual({ ok: true });
+    expect((await row(id)).specs).toEqual(specs);
+    expect(await updateCar(db, id, { specs: { ...EMPTY_SPECS, heavyDamage: 'Evet' } as never })).toEqual({ ok: false, error: 'invalid_field' });
+  });
+
+  it('accepts an old-shape specs object and stores it with the new fields filled in', async () => {
+    const id = await draft();
+    const old = { year: 2018, km: 1000, fuel: null, gearbox: null, color: null, bodyType: null, enginePower: null,
+      drivetrain: null, paintedParts: [], changedParts: [], damageRecordTL: null, sellerType: null };
+    expect(await updateCar(db, id, { specs: old as never })).toEqual({ ok: true });
+    expect((await row(id)).specs).toEqual({ ...EMPTY_SPECS, year: 2018, km: 1000 });
+  });
+
+  it('loads an old car for editing with the new fields as null', async () => {
+    const id = await draft({ specs: { year: 2018 } });
+    const car = await getCarForEdit(db, id);
+    expect(car!.specs).toEqual({ ...EMPTY_SPECS, year: 2018 });
   });
 });
 

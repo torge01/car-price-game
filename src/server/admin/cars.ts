@@ -3,6 +3,7 @@ import { addDays, isCalendarDate, istanbulDate } from '@/lib/day';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { rewriteWarningsForPhotos } from '@/lib/photoWarnings';
 import type { CarSpecs } from '@/lib/types';
+import { normalizeSpecs, SPEC_LIST_KEYS, SPEC_NUMBER_KEYS, SPEC_TEXT_KEYS } from '@/lib/specs';
 
 export const CARS_PER_DAY = 5;
 
@@ -78,13 +79,16 @@ const isStrOrNull = (v: unknown, max: number) => v === null || (typeof v === 'st
 const isNumOrNull = (v: unknown) => v === null || (typeof v === 'number' && Number.isFinite(v));
 const isStrList = (v: unknown) => Array.isArray(v) && v.length <= 50 && v.every((x) => typeof x === 'string' && x.length <= MAX_SHORT);
 
+/** Each key may be missing (an old-shape car: stored as null) or must have the right type. */
 function validSpecs(v: unknown): v is CarSpecs {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
   const s = v as Record<string, unknown>;
+  const opt = (k: string, ok: (x: unknown) => boolean) => s[k] === undefined || ok(s[k]);
   return (
-    isNumOrNull(s.year) && isNumOrNull(s.km) && isNumOrNull(s.damageRecordTL) &&
-    ['fuel', 'gearbox', 'color', 'bodyType', 'enginePower', 'drivetrain', 'sellerType'].every((k) => isStrOrNull(s[k], MAX_SHORT)) &&
-    isStrList(s.paintedParts) && isStrList(s.changedParts)
+    SPEC_NUMBER_KEYS.every((k) => opt(k, isNumOrNull)) &&
+    SPEC_TEXT_KEYS.every((k) => opt(k, (x) => isStrOrNull(x, MAX_SHORT))) &&
+    SPEC_LIST_KEYS.every((k) => opt(k, isStrList)) &&
+    opt('heavyDamage', (x) => x === null || typeof x === 'boolean')
   );
 }
 
@@ -163,7 +167,7 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
   if (has('city')) update.city = patch.city;
   if (has('district')) update.district = patch.district;
   if (has('listedOn')) update.listed_on = patch.listedOn;
-  if (has('specs')) update.specs = patch.specs;
+  if (has('specs')) update.specs = normalizeSpecs(patch.specs);
   if (has('description')) update.description = patch.description;
   if (has('price')) update.price = patch.price;
   if (has('playDate')) update.play_date = patch.playDate;
@@ -295,7 +299,7 @@ export async function getCarForEdit(db: Db, id: string): Promise<EditorCar | nul
   if (g.error) throw g.error;
   return {
     id: data.id, status: data.status, title: data.title, city: data.city, district: data.district,
-    listedOn: data.listed_on, specs: data.specs, description: data.description,
+    listedOn: data.listed_on, specs: normalizeSpecs(data.specs), description: data.description,
     price: data.price === null ? null : Number(data.price), playDate: data.play_date, position: data.position,
     photos: data.photos ?? [], aiWarnings: data.ai_warnings ?? [], guessCount: g.count ?? 0, updatedAt: data.updated_at,
     slotLocked: data.status === 'pulled' || (data.status === 'approved' && ((data.play_date ?? '') <= istanbulDate() || (g.count ?? 0) > 0)),

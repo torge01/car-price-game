@@ -6,9 +6,11 @@ import { strings } from "@/lib/strings";
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
+import { EMPTY_SPECS } from "@/lib/specs";
 import { Game } from "@/components/game/Game";
 
 const specs = {
+  ...EMPTY_SPECS,
   year: 2019, km: 98000, fuel: "Dizel", gearbox: "Otomatik", color: "Beyaz", bodyType: null,
   enginePower: null, drivetrain: null, paintedParts: [], changedParts: [], damageRecordTL: null, sellerType: null,
 };

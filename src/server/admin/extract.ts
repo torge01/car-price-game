@@ -4,6 +4,7 @@ import * as cheerio from 'cheerio';
 import { isCalendarDate } from '@/lib/day';
 import { flagText } from '@/lib/textCheck';
 import type { CarSpecs } from '@/lib/types';
+import { EMPTY_SPECS } from '@/lib/specs';
 
 export const EXTRACT_MODEL = 'claude-haiku-5-5';
 
@@ -101,11 +102,7 @@ function toStrList(v: unknown): string[] | null {
 function emptyResult(warnings: string[]): ExtractResult {
   return {
     title: '', city: null, district: null, listedOn: null, description: '', warnings,
-    specs: {
-      year: null, km: null, fuel: null, gearbox: null, color: null, bodyType: null,
-      enginePower: null, drivetrain: null, paintedParts: [], changedParts: [],
-      damageRecordTL: null, sellerType: null,
-    },
+    specs: { ...EMPTY_SPECS, paintedParts: [], changedParts: [] },
   };
 }
 

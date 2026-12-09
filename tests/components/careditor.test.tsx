@@ -8,9 +8,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push }) }));
 
 const { default: CarEditor } = await import('@/components/admin/CarEditor');
 const { FlaggedText } = await import('@/components/admin/FlaggedText');
+import { EMPTY_SPECS } from '@/lib/specs';
 type Data = Parameters<typeof CarEditor>[0]['car'];
 
-const specs = { year: 2018, km: 100000, fuel: 'Benzin', gearbox: 'Manuel', color: 'Beyaz', bodyType: 'Sedan', enginePower: '100 HP', drivetrain: null, paintedParts: [], changedParts: [], damageRecordTL: null, sellerType: null };
+const specs = { ...EMPTY_SPECS, year: 2018, km: 100000, fuel: 'Benzin', gearbox: 'Manuel', color: 'Beyaz', bodyType: 'Sedan', enginePower: '100 HP', drivetrain: null, paintedParts: [], changedParts: [], damageRecordTL: null, sellerType: null };
 const photo = (n: number) => ({ path: `p${n}.webp`, width: 400, height: 300, url: `http://x/p${n}.webp` });
 const base = (over: Partial<Data> = {}): Data => ({
   id: 'c1', status: 'draft', title: 'Honda Civic', city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01', specs,

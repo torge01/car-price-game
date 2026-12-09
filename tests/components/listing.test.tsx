@@ -3,6 +3,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { ListingView, FAKE_PRICE_TEXT } from "@/components/game/ListingView";
 import { PhotoGallery } from "@/components/game/PhotoGallery";
 import type { PublicCar } from "@/lib/types";
+import { EMPTY_SPECS } from "@/lib/specs";
 
 afterEach(cleanup);
 
@@ -11,7 +12,7 @@ function makeCar(over: Partial<PublicCar["specs"]> = {}): PublicCar {
     id: "c1", position: 1, title: "Test Marka Model 1.6", city: "İstanbul", district: "Kadıköy",
     listedOn: "2026-12-05",
     specs: {
-      year: 2019, km: 98000, fuel: "Dizel", gearbox: "Otomatik", color: "Beyaz", bodyType: null,
+      ...EMPTY_SPECS, year: 2019, km: 98000, fuel: "Dizel", gearbox: "Otomatik", color: "Beyaz", bodyType: null,
       enginePower: null, drivetrain: null, paintedParts: ["kaput"], changedParts: [],
       damageRecordTL: 18500, sellerType: "Sahibinden", ...over,
     },

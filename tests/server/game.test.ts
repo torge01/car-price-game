@@ -71,6 +71,17 @@ describe('getTodayState', () => {
     for (const p of PRICES) expect(json).not.toContain(String(p));
   });
 
+  it('reads cars saved before the new detail fields existed, with those fields as null', async () => {
+    await seedDay(db, date, PRICES);
+    const state = await getTodayState(db, randomUUID(), now);
+    if (state.status !== 'live') throw new Error('not live');
+    const s = state.cars[0].specs;
+    expect(s.year).toBe(2018);
+    expect(s.heavyDamage).toBeNull();
+    expect(s.make).toBeNull();
+    expect(s.engineSize).toBeNull();
+  });
+
   it('counts pulled cars toward being live but only lists approved ones', async () => {
     await seedDay(db, date, PRICES, { status: ['approved', 'approved', 'pulled', 'approved', 'approved'] });
     const state = await getTodayState(db, randomUUID(), now);

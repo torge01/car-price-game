@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/supabase/admin';
+import { normalizeSpecs } from '@/lib/specs';
 import { istanbulDate } from '@/lib/day';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { guessPosition, scorePosition } from '@/lib/histogram';
@@ -35,7 +36,7 @@ function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
     city: r.city,
     district: r.district,
     listedOn: r.listed_on,
-    specs: r.specs,
+    specs: normalizeSpecs(r.specs),
     description: r.description,
     photos: (r.photos ?? []).map((p) => photoUrl(db, p.path)),
   };

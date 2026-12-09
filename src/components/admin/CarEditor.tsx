@@ -7,6 +7,7 @@ import { formatGuessInput, formatThousands, parseTLInput } from "@/lib/format";
 import { parseLostOrPlain, splitPhotoWarnings, type PhotoWarningKind } from "@/lib/photoWarnings";
 import { strings } from "@/lib/strings";
 import { flagText } from "@/lib/textCheck";
+import { normalizeSpecs } from "@/lib/specs";
 import type { Box, CarSpecs, PublicCar } from "@/lib/types";
 import { FlaggedText } from "./FlaggedText";
 import { PhotoManager, type EditorPhoto } from "./PhotoManager";
@@ -109,6 +110,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
   const photosDirty = photos.map((p) => p.path).join("|") !== serverKey;
 
   const specsObj = (): CarSpecs => ({
+    ...normalizeSpecs(car.specs),
     year: numOrNull(specs.year), km: numOrNull(specs.km), fuel: strOrNull(specs.fuel), gearbox: strOrNull(specs.gearbox),
     color: strOrNull(specs.color), bodyType: strOrNull(specs.bodyType), enginePower: strOrNull(specs.enginePower),
     drivetrain: strOrNull(specs.drivetrain), paintedParts: list(specs.painted), changedParts: list(specs.changed),

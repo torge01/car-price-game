@@ -1,8 +1,10 @@
 export type CarSpecs = {
+  make: string | null; series: string | null; model: string | null;
   year: number | null; km: number | null; fuel: string | null; gearbox: string | null;
-  color: string | null; bodyType: string | null; enginePower: string | null;
-  drivetrain: string | null; paintedParts: string[]; changedParts: string[];
-  damageRecordTL: number | null; sellerType: string | null;
+  condition: string | null; bodyType: string | null; enginePower: string | null; engineSize: string | null;
+  drivetrain: string | null; color: string | null; warranty: string | null; heavyDamage: boolean | null;
+  plateOrigin: string | null; sellerType: string | null;
+  paintedParts: string[]; changedParts: string[]; damageRecordTL: number | null;
 };
 export type PublicCar = {
   id: string; position: number; title: string; city: string | null;
