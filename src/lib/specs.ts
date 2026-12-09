@@ -1,5 +1,8 @@
 import type { CarSpecs } from '@/lib/types';
 
+/** Most photos a car may have when approved (the game shows at most this many). */
+export const MAX_APPROVE_PHOTOS = 12;
+
 /** Text fields of `CarSpecs`, in display order. */
 export const SPEC_TEXT_KEYS = [
   'make', 'series', 'model', 'fuel', 'gearbox', 'condition', 'bodyType', 'enginePower', 'engineSize',

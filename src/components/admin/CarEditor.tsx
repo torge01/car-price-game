@@ -7,7 +7,7 @@ import { formatGuessInput, formatThousands, parseTLInput } from "@/lib/format";
 import { parseLostOrPlain, splitPhotoWarnings, type PhotoWarningKind } from "@/lib/photoWarnings";
 import { strings } from "@/lib/strings";
 import { flagText } from "@/lib/textCheck";
-import { normalizeSpecs } from "@/lib/specs";
+import { MAX_APPROVE_PHOTOS } from "@/lib/specs";
 import type { Box, CarSpecs, PublicCar } from "@/lib/types";
 import { FlaggedText } from "./FlaggedText";
 import { PhotoManager, type EditorPhoto } from "./PhotoManager";
@@ -66,6 +66,10 @@ export default function CarEditor({ car }: { car: EditorData }) {
   const [playDate, setPlayDate] = useState(car.playDate ?? "");
   const [position, setPosition] = useState(car.position === null ? "" : String(car.position));
   const [specs, setSpecs] = useState({
+    make: car.specs.make ?? "", series: car.specs.series ?? "", model: car.specs.model ?? "",
+    condition: car.specs.condition ?? "", engineSize: car.specs.engineSize ?? "", warranty: car.specs.warranty ?? "",
+    plateOrigin: car.specs.plateOrigin ?? "",
+    heavyDamage: car.specs.heavyDamage === null ? "" : car.specs.heavyDamage ? "yes" : "no",
     year: car.specs.year?.toString() ?? "", km: car.specs.km?.toString() ?? "", fuel: car.specs.fuel ?? "",
     gearbox: car.specs.gearbox ?? "", color: car.specs.color ?? "", bodyType: car.specs.bodyType ?? "",
     enginePower: car.specs.enginePower ?? "", drivetrain: car.specs.drivetrain ?? "", sellerType: car.specs.sellerType ?? "",
@@ -110,7 +114,9 @@ export default function CarEditor({ car }: { car: EditorData }) {
   const photosDirty = photos.map((p) => p.path).join("|") !== serverKey;
 
   const specsObj = (): CarSpecs => ({
-    ...normalizeSpecs(car.specs),
+    make: strOrNull(specs.make), series: strOrNull(specs.series), model: strOrNull(specs.model),
+    condition: strOrNull(specs.condition), engineSize: strOrNull(specs.engineSize), warranty: strOrNull(specs.warranty),
+    plateOrigin: strOrNull(specs.plateOrigin), heavyDamage: specs.heavyDamage === "" ? null : specs.heavyDamage === "yes",
     year: numOrNull(specs.year), km: numOrNull(specs.km), fuel: strOrNull(specs.fuel), gearbox: strOrNull(specs.gearbox),
     color: strOrNull(specs.color), bodyType: strOrNull(specs.bodyType), enginePower: strOrNull(specs.enginePower),
     drivetrain: strOrNull(specs.drivetrain), paintedParts: list(specs.painted), changedParts: list(specs.changed),
@@ -175,7 +181,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
       if (!r) return;
       if (r.status === 200) { setMessage({ kind: "ok", lines: [a.approved] }); router.refresh(); return; }
       const errors = Array.isArray(r.json.errors) ? (r.json.errors as string[]) : [];
-      fail(errors.length ? errors.map((e) => APPROVE_ERR[e] ?? e) : [ERR[String(r.json.error)] ?? a.errGeneric]);
+      fail(errors.length ? errors.map(approveError) : [ERR[String(r.json.error)] ?? a.errGeneric]);
     } finally {
       setBusy(null);
     }
@@ -207,7 +213,13 @@ export default function CarEditor({ car }: { car: EditorData }) {
     return a.photoBlurFailed;
   };
 
-  const setSpec = (k: keyof typeof specs) => (e: React.ChangeEvent<HTMLInputElement>) => setSpecs({ ...specs, [k]: e.target.value });
+  const setSpec = (k: keyof typeof specs) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setSpecs({ ...specs, [k]: e.target.value });
+  const overBy = photos.length - MAX_APPROVE_PHOTOS;
+  const fill = (t: string, n: number) => t.replace("{n}", String(n)).replace("{max}", String(MAX_APPROVE_PHOTOS));
+  function approveError(e: string): string {
+    if (e === "too_many_photos" && overBy > 0) return fill(a.tooManyPhotosRemove, overBy);
+    return APPROVE_ERR[e] ?? e;
+  }
   const status = { draft: a.statusDraft, approved: a.statusApproved, pulled: a.statusPulled }[car.status];
   const warningLines = [
     ...[...split.perPhoto].flatMap(([i, kinds]) => kinds.map((k) => describeWarning(`${k}:0`, i))),
@@ -259,14 +271,28 @@ export default function CarEditor({ car }: { car: EditorData }) {
 
         <fieldset className="grid grid-cols-2 gap-3 rounded-lg border border-neutral-200 p-3">
           <legend className="px-1 text-sm font-bold">{a.specsTitle}</legend>
+          <Field label={strings.specMake}><input className={inputCls} value={specs.make} onChange={setSpec("make")} /></Field>
+          <Field label={strings.specSeries}><input className={inputCls} value={specs.series} onChange={setSpec("series")} /></Field>
+          <div className="col-span-2"><Field label={strings.specModel}><input className={inputCls} value={specs.model} onChange={setSpec("model")} /></Field></div>
           <Field label={strings.specYear}><input className={inputCls} inputMode="numeric" value={specs.year} onChange={setSpec("year")} /></Field>
           <Field label={strings.specKm}><input className={inputCls} inputMode="numeric" value={specs.km} onChange={setSpec("km")} /></Field>
           <Field label={strings.specFuel}><input className={inputCls} value={specs.fuel} onChange={setSpec("fuel")} /></Field>
           <Field label={strings.specGearbox}><input className={inputCls} value={specs.gearbox} onChange={setSpec("gearbox")} /></Field>
+          <Field label={strings.specCondition}><input className={inputCls} value={specs.condition} onChange={setSpec("condition")} /></Field>
+          <Field label={strings.specEngineSize}><input className={inputCls} value={specs.engineSize} onChange={setSpec("engineSize")} /></Field>
           <Field label={strings.specColor}><input className={inputCls} value={specs.color} onChange={setSpec("color")} /></Field>
           <Field label={strings.specBody}><input className={inputCls} value={specs.bodyType} onChange={setSpec("bodyType")} /></Field>
           <Field label={strings.specPower}><input className={inputCls} value={specs.enginePower} onChange={setSpec("enginePower")} /></Field>
           <Field label={strings.specDrive}><input className={inputCls} value={specs.drivetrain} onChange={setSpec("drivetrain")} /></Field>
+          <Field label={strings.specWarranty}><input className={inputCls} value={specs.warranty} onChange={setSpec("warranty")} /></Field>
+          <Field label={strings.specHeavyDamage}>
+            <select className={inputCls} value={specs.heavyDamage} onChange={setSpec("heavyDamage")}>
+              <option value="">{a.heavyUnknown}</option>
+              <option value="yes">{strings.yes}</option>
+              <option value="no">{strings.no}</option>
+            </select>
+          </Field>
+          <Field label={strings.specPlate}><input className={inputCls} value={specs.plateOrigin} onChange={setSpec("plateOrigin")} /></Field>
           <Field label={strings.specSeller}><input className={inputCls} value={specs.sellerType} onChange={setSpec("sellerType")} /></Field>
           <Field label={a.specDamageTL}><input className={inputCls} inputMode="numeric" value={specs.damage} onChange={setSpec("damage")} /></Field>
           <div className="col-span-2"><Field label={a.specPaintedList}><input className={inputCls} value={specs.painted} onChange={setSpec("painted")} /></Field></div>
@@ -274,7 +300,13 @@ export default function CarEditor({ car }: { car: EditorData }) {
         </fieldset>
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-bold">{a.photosTitle}</h2>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm font-bold">{a.photosTitle}</h2>
+            <p data-testid="photo-count" className={`text-sm ${overBy > 0 ? "font-bold text-red-700" : "text-neutral-600"}`}>
+              {fill(a.photoCount, photos.length)}
+              {overBy > 0 && <> · {fill(a.photoOver, overBy)}</>}
+            </p>
+          </div>
           <PhotoManager photos={photos} onChange={setPhotos} warnings={localWarnings} dirty={photosDirty} onBlur={onBlur} />
         </section>
 

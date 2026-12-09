@@ -76,6 +76,55 @@ describe('CarEditor', () => {
     expect(fetchMock.mock.calls[1][0]).toBe('/api/admin/cars/c1/approve');
   });
 
+  it('edits the new detail fields and sends them on save', async () => {
+    reply(200, { ok: true });
+    render(<CarEditor car={base()} />);
+    for (const label of ['Marka', 'Seri', 'Model', 'Araç Durumu', 'Motor Hacmi', 'Servis Garantisi', 'Plaka / Uyruk']) {
+      expect(screen.getByLabelText(label)).toBeTruthy();
+    }
+    const heavy = screen.getByLabelText('Ağır Hasar Kayıtlı') as HTMLSelectElement;
+    expect([...heavy.options].map((o) => o.textContent)).toEqual(['—', 'Evet', 'Hayır']);
+    fireEvent.change(screen.getByLabelText('Seri'), { target: { value: 'Civic' } });
+    fireEvent.change(heavy, { target: { value: 'yes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body).specs;
+    expect(sent.series).toBe('Civic');
+    expect(sent.heavyDamage).toBe(true);
+  });
+
+  it('saves an old car with every detail field present', async () => {
+    reply(200, { ok: true });
+    render(<CarEditor car={base({ specs: { ...EMPTY_SPECS, year: 2015 } })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body).specs;
+    expect(Object.keys(sent).sort()).toEqual(Object.keys(EMPTY_SPECS).sort());
+    expect(sent).toEqual({ ...EMPTY_SPECS, year: 2015 });
+  });
+
+  it('counts photos against the 12 limit and says how many to remove', () => {
+    const { unmount } = render(<CarEditor car={base({ photos: Array.from({ length: 15 }, (_, i) => photo(i + 1)) })} />);
+    const counter = screen.getByTestId('photo-count');
+    expect(counter.textContent).toContain('15 / 12');
+    expect(counter.textContent).toContain('3 fotoğraf çıkarın');
+    expect(counter.className).toContain('text-red');
+    unmount();
+    render(<CarEditor car={base({ photos: Array.from({ length: 12 }, (_, i) => photo(i + 1)) })} />);
+    const ok = screen.getByTestId('photo-count');
+    expect(ok.textContent).toContain('12 / 12');
+    expect(ok.textContent).not.toContain('çıkarın');
+    expect(ok.className).not.toContain('text-red');
+  });
+
+  it('the too-many-photos approve error says how many to remove', async () => {
+    reply(200, { ok: true });
+    reply(422, { errors: ['too_many_photos'] });
+    render(<CarEditor car={base({ photos: Array.from({ length: 14 }, (_, i) => photo(i + 1)) })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Onayla' }));
+    expect(await screen.findByText('En fazla 12 fotoğraf olabilir: 2 fotoğraf çıkarın')).toBeTruthy();
+  });
+
   it.each([
     ['1.4m', 1_400_000], ['1,5 milyon', 1_500_000], ['850 bin', 850_000], ['1400000', 1_400_000],
   ])('price field typed key by key: %s saves as %i', async (text, value) => {
@@ -141,7 +190,7 @@ describe('CarEditor', () => {
     render(<CarEditor car={base({ status: 'pulled', slotLocked: true, playDate: '2026-12-08', position: 2 })} />);
     expect(screen.getByText('Günü ve sırası artık değiştirilemez.')).toBeTruthy();
     expect((document.querySelector('input[type="date"]:not([value="2026-12-01"])') as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByRole('combobox') && (screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole('combobox', { name: 'Sıra' }) as HTMLSelectElement).disabled).toBe(true);
   });
 
   it('clearing the price of a draft sends null', async () => {

@@ -3,7 +3,7 @@ import { addDays, isCalendarDate, istanbulDate } from '@/lib/day';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { rewriteWarningsForPhotos } from '@/lib/photoWarnings';
 import type { CarSpecs } from '@/lib/types';
-import { normalizeSpecs, SPEC_LIST_KEYS, SPEC_NUMBER_KEYS, SPEC_TEXT_KEYS } from '@/lib/specs';
+import { MAX_APPROVE_PHOTOS, normalizeSpecs, SPEC_LIST_KEYS, SPEC_NUMBER_KEYS, SPEC_TEXT_KEYS } from '@/lib/specs';
 
 export const CARS_PER_DAY = 5;
 
@@ -58,7 +58,7 @@ export async function listDrafts(db: Db): Promise<DraftSummary[]> {
   return data.map((r) => ({ id: r.id, title: r.title, createdAt: r.created_at }));
 }
 
-export const MAX_PHOTOS = 12;
+export const MAX_PHOTOS = MAX_APPROVE_PHOTOS;
 
 export type StoredPhoto = { path: string; width: number; height: number };
 export type CarPatch = Partial<{
