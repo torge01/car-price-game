@@ -43,12 +43,13 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Gotchas fixed in `docs/deploy.md`: Supabase CLI 3.x needs `db push --remote` (it targets the local stack by default); `openssl … | pbcopy` copies a trailing line break, which Vercel rejects in `CRON_SECRET`.
 - Reminder: the Anthropic key expires around 2027-06-08; replace `ANTHROPIC_API_KEY` on Vercel before then and redeploy.
 
-## Chat 4 — Listing details, photo check off, photo counter: built (2026-12-09)
+## Chat 4 — Listing details, photo check off, photo counter: DONE (2026-12-09)
 
 - Branch `chat4-details-photos`. Design: `docs/superpowers/specs/2026-12-09-listing-details-and-photos-design.md`; plan: `docs/superpowers/plans/2026-12-09-listing-details-and-photos.md`.
 - New details (Marka, Seri, Model, Araç Durumu, Motor Hacmi, Servis Garantisi, Ağır Hasar Kayıtlı, Plaka / Uyruk) read from the listing; players see the listing's rows in the listing's order, Ağır Hasar "Evet" in bold red. Old cars (saved before) hide the new rows; specs are normalised on every read/write (`src/lib/specs.ts`).
-- Owner decision: no AI photo check (cost/complexity). Plates are blurred by hand on the review page. Every new photo gets a fixed top-left blur patch for the listing number (`TAG_PATCH` in `src/server/admin/photos.ts`, 30% of width wide, 8% of width tall) — size still to confirm on a real listing.
+- Owner decision: no AI photo check (cost/complexity). Plates are blurred by hand on the review page. Every new photo gets a fixed top-left blur patch for the listing number (`TAG_PATCH` in `src/server/admin/photos.ts`, 30% of width wide, 8% of width tall) — size confirmed on a real listing.
 - Review page: inputs for the new fields; "N / 12 · K fotoğraf çıkarın" counter; approve error says how many to remove.
+- Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
 ## Chat 5 — Redesign from friends' feedback (not started)
