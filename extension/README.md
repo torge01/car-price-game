@@ -25,7 +25,7 @@ Private intake tool. On a listing page it adds a fixed "Oyuna ekle" button (bott
 
 1. Run the game locally (`npx supabase start`, `npm run dev`) and set your admin key; configure options as above.
 2. Open one real listing on the listing site; click "Oyuna ekle". The label shows "Fotoğraflar 3/14…", then upload progress.
-3. A review tab opens. Check: title, all gallery photos (count matches the gallery), plates blurred, no photos from "similar listings".
+3. A review tab opens. Check: title, all gallery photos (count matches the gallery), the listing number in each photo's top-left corner is blurred (plates are not blurred automatically: blur them by hand with Bulanıklaştır), no photos from "similar listings".
 4. Long create: with a listing of 15-20 photos, watch a create that takes longer than 30 s; the review tab must still open (offscreen document + heartbeat keep it alive).
 5. Done label shows e.g. "Taslak açıldı · 2 fotoğraf atlandı" when the count differs from the gallery.
 6. Error cases: wrong key -> "Ayarlar: anahtar hatalı"; non-listing page area -> "Bu sayfada ilan bulunamadı".

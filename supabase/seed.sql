@@ -4,6 +4,8 @@ insert into cars (status, play_date, position, title, city, district, listed_on,
 select 'approved', (now() at time zone 'Europe/Istanbul')::date, s.n,
   s.title, s.city, s.district, (now() at time zone 'Europe/Istanbul')::date - 3,
   jsonb_build_object(
+    'make', 'Örnek Marka', 'series', 'Model', 'model', substring(s.title from 19), 'condition', 'İkinci El',
+    'engineSize', '1598 cc', 'warranty', 'Hayır', 'heavyDamage', s.n = 2, 'plateOrigin', 'Türkiye (TR) Plakalı',
     'year', s.year, 'km', s.km, 'fuel', 'Benzin', 'gearbox', 'Otomatik',
     'color', 'Beyaz', 'bodyType', 'Sedan', 'enginePower', '110 HP',
     'drivetrain', 'Önden Çekiş', 'paintedParts', '[]'::jsonb, 'changedParts', '[]'::jsonb,

@@ -175,7 +175,7 @@ Work through this list on the live site. Do not skip any item.
 - [ ] The magic link arrives at `ADMIN_EMAIL` (if it does not, see the email sender note in step 3).
 - [ ] Open one real listing on the listing site. Click the **Oyuna ekle** (Add to game) button that the extension adds. Wait until the review page opens and confirm the car details look right.
 - [ ] Send one long listing with 15 or more photos. Watch the wait. It can take longer than 30 seconds, and the review page must still open when it finishes.
-- [ ] In the review page, check every photo that carries the red badge "Plaka taraması yapılamadı — elle kontrol edin" (the plate scan could not run, so check it by eye). These are the photos marked "not scanned". For each one, look for a readable number plate; if you see one, use **Seçili alanı bulanıklaştır** (blur the selected area) on it before you approve.
+- [ ] In the review page, look at every photo for a readable number plate (photos are not scanned automatically). If you see one, click **Bulanıklaştır** under that photo, drag a box over the plate and use **Seçili alanı bulanıklaştır** (blur the selected area) before you approve. Also check the top-left corner of each photo: the listing number printed there must be fully hidden by the automatic blur patch.
 - [ ] Set the price, then approve the car into tomorrow's slot.
 - [ ] A live or pulled car can be opened from `/admin` (each schedule day lists its cars, and the last 7 days are listed too), and its photos can be removed.
 - [ ] Open `https://<your-site>/` on a phone. It should show "Bugünün arabaları yakında" (Today's cars coming soon) until a day has five approved cars. Once it does, the game starts.
