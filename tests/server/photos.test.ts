@@ -1,8 +1,7 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDb, seedDay, testDb } from '../helpers/db';
-import { blurStoredPhoto, detectSensitiveRegions, processPhoto } from '@/server/admin/photos';
+import { blurStoredPhoto, listingTagBox, processPhoto } from '@/server/admin/photos';
 
 function noisy(width: number, height: number) {
   const raw = Buffer.alloc(width * height * 3);
@@ -118,102 +117,32 @@ describe('processPhoto', () => {
   });
 });
 
-function client(impl: () => unknown) {
-  const create = vi.fn(async (arg: unknown) => {
-    void arg;
-    return impl();
-  });
-  return { ai: { messages: { create } } as unknown as Anthropic, create };
-}
-const reply = (input: unknown) => ({ content: [{ type: 'tool_use', id: 't', name: 'report_regions', input }] });
-
-describe('detectSensitiveRegions', () => {
-  let image: Buffer;
-  beforeAll(async () => {
-    image = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: '#888' } }).avif().toBuffer();
-  });
-
-  it('returns valid boxes and sends a forced-tool JPEG request', async () => {
-    const { ai, create } = client(() => reply({ boxes: [{ x: 0.25, y: 0.5, w: 0.5, h: 0.25, kind: 'plate' }], drop: false }));
-    const r = await detectSensitiveRegions(ai, image);
-    expect(r).toEqual({ boxes: [{ x: 0.25, y: 0.5, w: 0.5, h: 0.25 }], drop: false });
-    const arg = create.mock.calls[0][0] as unknown as {
-      model: string; tool_choice: unknown; messages: { content: { type: string; source?: { media_type: string; data: string } }[] }[];
-    };
-    expect(arg.model).toBe('claude-haiku-5-5');
-    expect(arg.tool_choice).toEqual({ type: 'tool', name: 'report_regions' });
-    const img = arg.messages[0].content.find((b) => b.type === 'image')!;
-    expect(img.source!.media_type).toBe('image/jpeg');
-    const sent = await sharp(Buffer.from(img.source!.data, 'base64')).metadata();
-    expect(sent.format).toBe('jpeg');
-    expect(Math.max(sent.width!, sent.height!)).toBeLessThanOrEqual(1024);
-  });
-
-  it('asks for the listing-number tag and tells the model to leave the site watermark alone', async () => {
-    const { ai, create } = client(() => reply({ boxes: [], drop: false }));
-    await detectSensitiveRegions(ai, image);
-    const arg = create.mock.calls[0][0] as unknown as {
-      system: string;
-      tools: { input_schema: { properties: { boxes: { items: { properties: { kind: { enum: string[] } } } } } } }[];
-    };
-    expect(arg.system).toContain('ilan numarası');
-    expect(arg.system).toContain('filigran');
-    expect(arg.tools[0].input_schema.properties.boxes.items.properties.kind.enum).toContain('listing_id');
-  });
-
-  it('pads listing-number boxes by half their size on every side (the model draws them too tight)', async () => {
-    const { ai } = client(() => reply({
-      boxes: [
-        { x: 0.1, y: 0.1, w: 0.2, h: 0.04, kind: 'listing_id' },
-        { x: 0.5, y: 0.5, w: 0.2, h: 0.1, kind: 'plate' },
-      ],
-      drop: false,
-    }));
-    const r = await detectSensitiveRegions(ai, image);
-    expect(r.boxes).toHaveLength(2);
-    const [id, plate] = r.boxes;
-    expect(id.x).toBeCloseTo(0);
-    expect(id.y).toBeCloseTo(0.08);
-    expect(id.w).toBeCloseTo(0.4);
-    expect(id.h).toBeCloseTo(0.08);
-    expect(plate.x).toBeCloseTo(0.5);
-    expect(plate.y).toBeCloseTo(0.5);
-    expect(plate.w).toBeCloseTo(0.2);
-    expect(plate.h).toBeCloseTo(0.1);
-  });
-
-  it('clamps out-of-range boxes into 0..1 and drops empty ones', async () => {
-    const { ai } = client(() =>
-      reply({ boxes: [{ x: -0.2, y: 0.9, w: 0.5, h: 0.5 }, { x: 0.5, y: 0.5, w: 0, h: 0.2 }, { x: 2, y: 2, w: 1, h: 1 }], drop: true }),
-    );
-    const r = await detectSensitiveRegions(ai, image);
-    expect(r.drop).toBe(true);
-    expect(r.warning).toBeUndefined();
-    expect(r.boxes).toHaveLength(1);
-    const b = r.boxes[0];
+describe('listing-number tag patch', () => {
+  it('sizes the top-left patch from the photo width', () => {
+    const b = listingTagBox(1280, 960);
     expect(b.x).toBe(0);
-    expect(b.y).toBeCloseTo(0.9);
-    expect(b.x + b.w).toBeLessThanOrEqual(1);
-    expect(b.y + b.h).toBeLessThanOrEqual(1);
+    expect(b.y).toBe(0);
     expect(b.w).toBeCloseTo(0.3);
-    expect(b.h).toBeCloseTo(0.1);
+    expect(b.h).toBeCloseTo((0.08 * 1280) / 960);
   });
 
-  it('reports detect_failed for garbage output', async () => {
-    for (const bad of [reply('nope'), reply({ boxes: 'x', drop: false }), reply({ boxes: [{ x: 'a', y: 0, w: 1, h: 1 }], drop: false }), reply({ boxes: [] }), { content: [] }]) {
-      const { ai } = client(() => bad);
-      expect(await detectSensitiveRegions(ai, image)).toEqual({ boxes: [], drop: false, warning: 'detect_failed' });
-    }
+  it('never reaches past the bottom of a very wide photo', () => {
+    expect(listingTagBox(1280, 50).h).toBe(1);
   });
 
-  it('reports detect_failed when the client throws or the image is unreadable', async () => {
-    const { ai } = client(() => {
-      throw new Error('boom');
-    });
-    expect(await detectSensitiveRegions(ai, image)).toEqual({ boxes: [], drop: false, warning: 'detect_failed' });
-    const ok = client(() => reply({ boxes: [], drop: false }));
-    expect(await detectSensitiveRegions(ok.ai, Buffer.from('not an image'))).toEqual({ boxes: [], drop: false, warning: 'detect_failed' });
-    expect(ok.create).not.toHaveBeenCalled();
+  it('blurs the top-left corner only when asked, and leaves the far corner alone', async () => {
+    const input = await checkerboard(800, 600).png().toBuffer();
+    const plain = await processPhoto(input, []);
+    const patched = await processPhoto(input, [], { tagPatch: true });
+    expect(await variance(patched.data, 0, 0, 200, 40)).toBeLessThan((await variance(plain.data, 0, 0, 200, 40)) / 10);
+    expect(await variance(patched.data, 600, 500, 150, 80)).toBeCloseTo(await variance(plain.data, 600, 500, 150, 80), 0);
+  });
+
+  it('copes with a photo smaller than the patch', async () => {
+    const input = await checkerboard(40, 8).png().toBuffer();
+    const out = await processPhoto(input, [], { tagPatch: true });
+    expect(out.width).toBe(40);
+    expect(out.height).toBe(8);
   });
 });
 
@@ -290,17 +219,5 @@ describe('blurStoredPhoto', () => {
     const { data: car } = await db.from('cars').select('photos').eq('id', carId).single();
     expect((car!.photos as { path: string }[])[0].path).toBe(oldPath);
     await db.storage.from('photos').remove([oldPath]);
-  });
-});
-
-describe('detectSensitiveRegions per-request options', () => {
-  it('passes timeout and maxRetries 0 only when timeoutMs is given', async () => {
-    const create = vi.fn().mockResolvedValue({ content: [{ type: 'tool_use', name: 'report_regions', input: { boxes: [], drop: false } }] });
-    const ai = { messages: { create } } as unknown as Anthropic;
-    const img = await sharp({ create: { width: 100, height: 100, channels: 3, background: '#fff' } }).jpeg().toBuffer();
-    await detectSensitiveRegions(ai, img);
-    expect(create.mock.calls[0]).toHaveLength(1);
-    await detectSensitiveRegions(ai, img, { timeoutMs: 7_000 });
-    expect(create.mock.calls[1][1]).toEqual({ timeout: 7_000, maxRetries: 0 });
   });
 });

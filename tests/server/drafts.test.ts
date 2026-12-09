@@ -5,23 +5,24 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetDb, testDb } from '../helpers/db';
+import { EMPTY_SPECS } from '@/lib/specs';
 
 const db = testDb();
-const detect = vi.fn();
 const extract = vi.fn();
+const proc = vi.fn();
 vi.mock('@/server/admin/extract', async (orig) => ({ ...(await orig<object>()), extractListing: (...a: unknown[]) => extract(...a) }));
-vi.mock('@/server/admin/photos', async (orig) => ({ ...(await orig<object>()), detectSensitiveRegions: (...a: unknown[]) => detect(...a) }));
+vi.mock('@/server/admin/photos', async (orig) => ({ ...(await orig<object>()), processPhoto: (...a: unknown[]) => proc(...a) }));
+const real = await vi.importActual<typeof import('@/server/admin/photos')>('@/server/admin/photos');
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const { createDraftFromUploads, DraftInputError } = await import('@/server/admin/drafts');
-const ai = {} as Anthropic;
+const aiCreate = vi.fn();
+const ai = { messages: { create: aiCreate } } as unknown as Anthropic;
 const DATE = '2026-12-07';
 const uploaded: string[] = [];
 const publicPaths: string[] = [];
 
-const specs = {
-  year: 2018, km: 1, fuel: null, gearbox: null, color: null, bodyType: null, enginePower: null,
-  drivetrain: null, paintedParts: [], changedParts: [], damageRecordTL: null, sellerType: null,
-};
+const specs = { ...EMPTY_SPECS, year: 2018, km: 1 };
 const extracted = { title: 'Renault Megane 1.5 dCi', city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01', specs, description: 'Temiz', warnings: [] as string[] };
 
 async function put(name: string, body: Buffer | string, contentType: string): Promise<string> {
@@ -43,7 +44,8 @@ async function car(id: string) {
 
 beforeEach(async () => {
   await resetDb(db);
-  detect.mockReset().mockResolvedValue({ boxes: [], drop: false });
+  proc.mockReset().mockImplementation(real.processPhoto);
+  aiCreate.mockReset();
   extract.mockReset().mockResolvedValue({ ...extracted });
 });
 afterEach(async () => {
@@ -78,24 +80,34 @@ describe('createDraftFromUploads', () => {
     expect(row.ai_warnings).toEqual([]);
   });
 
-  it('skips dropped photos, records warnings with indexes and prefixes text warnings', async () => {
-    const sized = (w: number) => sharp({ create: { width: w, height: 600, channels: 3, background: '#446688' } }).jpeg().toBuffer();
-    const p1 = await put('a.jpg', await sized(1000), 'image/jpeg');
-    const p2 = await put('b.jpg', await sized(1100), 'image/jpeg');
-    const p3 = await put('c.jpg', await sized(1200), 'image/jpeg');
-    detect.mockImplementation(async (_ai: unknown, img: Buffer) => {
-      const w = (await sharp(img).metadata()).width;
-      if (w === 1000) return { boxes: [], drop: true };
-      if (w === 1100) return { boxes: [], drop: false, warning: 'detect_failed' };
-      return { boxes: [], drop: false };
-    });
+  it('prefixes text warnings and adds no photo warnings', async () => {
+    const p1 = await put('a.jpg', await photo('jpeg'), 'image/jpeg');
     extract.mockResolvedValue({ ...extracted, warnings: ['missing:title'] });
     const htmlPath = await put('l.html', '<html><body>x</body></html>', 'text/html');
-    const { carId } = await createDraftFromUploads(db, ai, { htmlPath, photoPaths: [p1, p2, p3] });
+    const { carId } = await createDraftFromUploads(db, ai, { htmlPath, photoPaths: [p1] });
     const row = await car(carId);
-    expect(row.photos).toHaveLength(2);
-    expect(row.ai_warnings).toEqual(['text:missing:title', 'photo_dropped:0', 'detect_failed:1']);
-    expect(row.source_paths).toEqual([htmlPath, p1, p2, p3]);
+    expect(row.photos).toHaveLength(1);
+    expect(row.ai_warnings).toEqual(['text:missing:title']);
+  });
+
+  it('never sends photos to the AI and blurs the top-left listing-number corner', async () => {
+    const raw = Buffer.alloc(800 * 600 * 3);
+    for (let y = 0; y < 600; y++) for (let x = 0; x < 800; x++) raw.fill(((x >> 2) + (y >> 2)) % 2 ? 255 : 0, (y * 800 + x) * 3, (y * 800 + x) * 3 + 3);
+    const board = await sharp(raw, { raw: { width: 800, height: 600, channels: 3 } }).png().toBuffer();
+    const p1 = await put('a.png', board, 'image/png');
+    const p2 = await put('b.jpg', await photo('jpeg'), 'image/jpeg');
+    const { carId } = await createDraftFromUploads(db, ai, { htmlPath: null, photoPaths: [p1, p2] });
+    const row = await car(carId);
+    expect(aiCreate).not.toHaveBeenCalled();
+    expect(proc.mock.calls.every((c) => (c[2] as { tagPatch?: boolean } | undefined)?.tagPatch === true)).toBe(true);
+    const dl = await db.storage.from('photos').download(row.photos[0].path);
+    const img = Buffer.from(await dl.data!.arrayBuffer());
+    const spread = async (left: number, top: number) => {
+      const { data } = await sharp(img).extract({ left, top, width: 150, height: 30 }).greyscale().raw().toBuffer({ resolveWithObject: true });
+      const mean = data.reduce((a, b) => a + b, 0) / data.length;
+      return data.reduce((a, b) => a + (b - mean) ** 2, 0) / data.length;
+    };
+    expect(await spread(0, 0)).toBeLessThan((await spread(600, 500)) / 10);
   });
 
   it('records photo_failed for an undecodable or missing photo and keeps order', async () => {
@@ -152,11 +164,11 @@ describe('createDraftFromUploads', () => {
     const paths = [];
     for (let i = 0; i < 9; i++) paths.push(await put(`p${i}.jpg`, buf, 'image/jpeg'));
     let active = 0, peak = 0;
-    detect.mockImplementation(async () => {
+    proc.mockImplementation(async (...a: Parameters<typeof real.processPhoto>) => {
       active++; peak = Math.max(peak, active);
-      await new Promise((r) => setTimeout(r, 40));
+      await sleep(40);
       active--;
-      return { boxes: [], drop: false };
+      return real.processPhoto(...a);
     });
     const { carId } = await createDraftFromUploads(db, ai, { htmlPath: null, photoPaths: paths });
     await car(carId);
@@ -168,9 +180,9 @@ describe('createDraftFromUploads', () => {
     const buf = await photo('jpeg');
     const paths = [];
     for (let i = 0; i < 6; i++) paths.push(await put(`p${i}.jpg`, buf, 'image/jpeg'));
-    detect.mockImplementation(async () => {
-      await new Promise((r) => setTimeout(r, 300));
-      return { boxes: [], drop: false };
+    proc.mockImplementation(async (...a: Parameters<typeof real.processPhoto>) => {
+      await sleep(300);
+      return real.processPhoto(...a);
     });
     const { carId } = await createDraftFromUploads(db, ai, { htmlPath: null, photoPaths: paths, deadlineMs: Date.now() + 150 });
     const row = await car(carId);
@@ -179,54 +191,15 @@ describe('createDraftFromUploads', () => {
     expect(row.source_paths).toEqual(paths);
   });
 
-  it('passes detect a timeout within the remaining budget', async () => {
-    const p1 = await put('a.jpg', await photo('jpeg'), 'image/jpeg');
-    const p2 = await put('b.jpg', await photo('jpeg'), 'image/jpeg');
-    const seen: { timeoutMs: number }[] = [];
-    detect.mockImplementation(async (_a: unknown, _i: unknown, opts: { timeoutMs: number }) => { seen.push(opts); return { boxes: [], drop: false }; });
-    const NOW = Date.now(); // frozen clock: the budget arithmetic is exact, not timing dependent
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(NOW);
-    try {
-      const { carId } = await createDraftFromUploads(db, ai, { htmlPath: null, photoPaths: [p1, p2], deadlineMs: NOW + 10_000 });
-      await car(carId);
-    } finally {
-      clock.mockRestore();
-    }
-    // remaining = deadline + 5 s - now = 15 s; timeout = min(15 s, remaining - 2 s) = 13 s
-    expect(seen).toEqual([{ timeoutMs: 13_000 }, { timeoutMs: 13_000 }]);
-  });
-
-  it('skips a photo with under 3 s of budget left when detect would start', async () => {
-    const p1 = await put('a.jpg', await photo('jpeg'), 'image/jpeg');
-    let now = Date.now();
-    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
-    // The download "takes" 2.3 s of fake time (no real waiting), leaving 2.8 s of the hard-stop budget.
-    const slow = new Proxy(db, {
-      get(t, k, r) {
-        if (k !== 'storage') return Reflect.get(t, k, r);
-        return { from: (b: string) => { const s = t.storage.from(b); return new Proxy(s, { get: (x, kk) => (kk === 'download' ? async (p: string) => { now += 2_300; return x.download(p); } : (x as never)[kk]) }); } };
-      },
-    });
-    try {
-      const { carId } = await createDraftFromUploads(slow, ai, { htmlPath: null, photoPaths: [p1], deadlineMs: now + 100 });
-      const row = await car(carId);
-      expect(detect).not.toHaveBeenCalled();
-      expect(row.photos).toHaveLength(0);
-      expect(row.ai_warnings).toEqual(['photo_skipped_timeout:0']);
-    } finally {
-      clock.mockRestore();
-    }
-  });
-
   it('runs text extraction concurrently with photos', async () => {
     const p1 = await put('a.jpg', await photo('jpeg'), 'image/jpeg');
     const htmlPath = await put('l.html', '<html><body>x</body></html>', 'text/html');
     const order: string[] = [];
     extract.mockImplementation(async () => { order.push('extract-start'); await new Promise((r) => setTimeout(r, 150)); order.push('extract-end'); return { ...extracted }; });
-    detect.mockImplementation(async () => { order.push('detect'); return { boxes: [], drop: false }; });
+    proc.mockImplementation(async (...a: Parameters<typeof real.processPhoto>) => { order.push('photo'); return real.processPhoto(...a); });
     const { carId } = await createDraftFromUploads(db, ai, { htmlPath, photoPaths: [p1] });
     await car(carId);
-    expect(order.indexOf('detect')).toBeLessThan(order.indexOf('extract-end'));
+    expect(order.indexOf('photo')).toBeLessThan(order.indexOf('extract-end'));
   });
 
   it('rejects an empty draft', async () => {

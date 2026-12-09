@@ -29,13 +29,9 @@ function req(url: string, body: unknown, headers: Record<string, string> = {}, r
 
 beforeEach(async () => {
   vi.stubEnv('EXTENSION_TOKEN', TOKEN);
-  create.mockReset().mockImplementation(async (args: { tools: { name: string }[] }) => ({
-    content: [
-      args.tools[0].name === 'report_regions'
-        ? { type: 'tool_use', name: 'report_regions', input: { boxes: [], drop: false } }
-        : { type: 'tool_use', name: 'save_listing', input: { description: 'Temiz araç', city: 'İstanbul' } },
-    ],
-  }));
+  create.mockReset().mockResolvedValue({
+    content: [{ type: 'tool_use', name: 'save_listing', input: { description: 'Temiz araç', city: 'İstanbul' } }],
+  });
   await resetDb(db);
 });
 afterEach(async () => {

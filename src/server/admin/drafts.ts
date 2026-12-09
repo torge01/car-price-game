@@ -2,13 +2,11 @@ import 'server-only';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { Db } from '@/lib/supabase/admin';
 import { extractListing, htmlToText, type ExtractResult } from '@/server/admin/extract';
-import { detectSensitiveRegions, processPhoto } from '@/server/admin/photos';
+import { processPhoto } from '@/server/admin/photos';
 import { EMPTY_SPECS } from '@/lib/specs';
 
 export const MAX_PHOTOS = 20;
 const CONCURRENCY = 4;
-const HARD_STOP_GRACE_MS = 5_000;
-const MIN_DETECT_BUDGET_MS = 3_000;
 /** Shape produced by the sign route: `YYYY-MM-DD/<uuid>-<safe name>`. */
 const UPLOAD_PATH = /^\d{4}-\d{2}-\d{2}\/[0-9a-f-]{36}-[A-Za-z0-9._-]+$/;
 
@@ -74,20 +72,8 @@ export async function createDraftFromUploads(
       const dl = await db.storage.from('uploads').download(path);
       if (dl.error || !dl.data) throw new Error('download');
       const original = Buffer.from(await dl.data.arrayBuffer());
-      // Bound the vision call by what is left of the request budget (hard stop = deadline + 5 s).
-      let timeoutMs: number | undefined;
-      if (deadlineMs !== undefined) {
-        const remaining = deadlineMs + HARD_STOP_GRACE_MS - Date.now();
-        if (remaining < MIN_DETECT_BUDGET_MS) return { photo: null, w: [`photo_skipped_timeout:${i}`] };
-        timeoutMs = Math.min(15_000, remaining - 2_000);
-      }
-      // detectSensitiveRegions never throws: a timeout/failure comes back as `detect_failed` with no boxes. We
-      // deliberately KEEP such a photo with the `detect_failed:<i>` warning; the owner reviews every photo before
-      // approval and the review page shows the warning, so they can blur it by hand.
-      const det = await detectSensitiveRegions(ai, original, timeoutMs === undefined ? undefined : { timeoutMs });
-      if (det.warning) w.push(`${det.warning}:${i}`);
-      if (det.drop) return { photo: null, w: [...w, `photo_dropped:${i}`] };
-      const out = await processPhoto(original, det.boxes);
+      // No AI scan: the owner blurs plates by hand on the review page. Only the listing-number corner is covered here.
+      const out = await processPhoto(original, [], { tagPatch: true });
       const name = `${crypto.randomUUID()}.webp`;
       const up = await db.storage.from('photos').upload(name, out.data, { contentType: 'image/webp', cacheControl: '31536000' });
       if (up.error) throw new Error('upload');
