@@ -42,8 +42,17 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Gotchas fixed in `docs/deploy.md`: Supabase CLI 3.x needs `db push --remote` (it targets the local stack by default); `openssl … | pbcopy` copies a trailing line break, which Vercel rejects in `CRON_SECRET`.
 - Reminder: the Anthropic key expires around 2027-06-08; replace `ANTHROPIC_API_KEY` on Vercel before then and redeploy.
 
-## Chat 4 — Owner's wish list from the first live car (not started)
+## Chat 4 — Listing details, photo check off, photo counter: built (2026-12-09)
 
-- Missing listing details: Motor hacmi, Araç durumu (sıfır/ikinci el), garanti, ağır hasar kaydı, plaka/uyruk. Marka/Seri/Model are only merged into the title; owner may want them shown separately. Needs: extraction schema (`src/server/admin/extract.ts`), `Specs` type (`src/lib/types.ts`), review page, game display, tests.
-- Over-blurring: the photo check still adds some random blur boxes (not on plates/tags) and missed one plate on a real listing. Tune the prompt in `src/server/admin/photos.ts`.
-- Approve with more than 12 photos only says "En fazla 12 fotoğraf olabilir": show how many to remove, or a running "15 / 12" counter on the review page.
+- Branch `chat4-details-photos`. Design: `docs/superpowers/specs/2026-12-09-listing-details-and-photos-design.md`; plan: `docs/superpowers/plans/2026-12-09-listing-details-and-photos.md`.
+- New details (Marka, Seri, Model, Araç Durumu, Motor Hacmi, Servis Garantisi, Ağır Hasar Kayıtlı, Plaka / Uyruk) read from the listing; players see the listing's rows in the listing's order, Ağır Hasar "Evet" in bold red. Old cars (saved before) hide the new rows; specs are normalised on every read/write (`src/lib/specs.ts`).
+- Owner decision: no AI photo check (cost/complexity). Plates are blurred by hand on the review page. Every new photo gets a fixed top-left blur patch for the listing number (`TAG_PATCH` in `src/server/admin/photos.ts`, 30% of width wide, 8% of width tall) — size still to confirm on a real listing.
+- Review page: inputs for the new fields; "N / 12 · K fotoğraf çıkarın" counter; approve error says how many to remove.
+- 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
+
+## Chat 5 — Redesign from friends' feedback (not started)
+
+- The UI feels crowded: keep only what helps guessing, make it minimal.
+- At the end of the game players want a way back to a main screen (today the site opens straight onto the first car; there is no main screen yet — decide what it is).
+- The game is held to phone width everywhere (`max-w-md` in `src/components/game/Game.tsx`, `ListingView.tsx`). It should fit the screen it is played on: phone, tablet, PC, smart TV.
+- Start with superpowers:brainstorming and picture mockups (visual companion) with the owner.
