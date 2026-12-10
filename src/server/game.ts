@@ -4,7 +4,8 @@ import { istanbulDate } from '@/lib/day';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { guessPosition, scorePosition } from '@/lib/histogram';
 import { multiplier } from '@/lib/scoring';
-import type { CarReveal, CarSpecs, DayResults, PublicCar, TodayState } from '@/lib/types';
+import type { CarReveal, CarSpecs, DayMosaic, DayResults, PublicCar, TodayState } from '@/lib/types';
+import { fingerprint, mosaicBase } from '@/server/mosaic/names';
 
 export type { Db };
 
@@ -141,6 +142,18 @@ async function hasFinishedDay(db: Db, playerId: string, date: string): Promise<b
   return cars.length > 0 && guessed.size === cars.length;
 }
 
+/**
+ * The day's mosaic, named after its approved cars (the same for every player). The image files may not exist yet
+ * (not built, or the cars just changed); the start screen then shows the plain car picture.
+ */
+function dayMosaic(db: Db, date: string, dayCars: PublicCarRow[]): DayMosaic | null {
+  const approved = dayCars.filter((c) => c.status === 'approved');
+  const first = approved.find((c) => c.position === 1)?.photos?.[0];
+  if (new Set(approved.map((c) => c.position)).size !== 5 || !first) return null;
+  const fp = fingerprint(approved.map((c) => ({ id: c.id, position: c.position, photos: c.photos ?? [] })));
+  return { base: photoUrl(db, mosaicBase(date, fp)), start: photoUrl(db, first.path) };
+}
+
 export async function getTodayState(db: Db, playerId: string, now: Date = new Date()): Promise<TodayState> {
   const date = istanbulDate(now);
   const dayCars = await loadDayCars(db, date);
@@ -155,7 +168,9 @@ export async function getTodayState(db: Db, playerId: string, now: Date = new Da
     finished ? getDayResults(db, playerId, date) : null,
   ]);
 
-  return { status: 'live', date, cars: playable.map((c) => toPublicCar(db, c)), reveals, results };
+  return {
+    status: 'live', date, cars: playable.map((c) => toPublicCar(db, c)), reveals, results, mosaic: dayMosaic(db, date, dayCars),
+  };
 }
 
 export async function submitGuess(

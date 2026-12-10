@@ -27,6 +27,6 @@ export const results: DayResults = {
   ],
 };
 export const live = (over: Partial<Extract<TodayState, { status: "live" }>> = {}): TodayState => ({
-  status: "live", date: "2026-12-07", cars, reveals: [], results: null, ...over,
+  status: "live", date: "2026-12-07", cars, reveals: [], results: null, mosaic: null, ...over,
 });
 

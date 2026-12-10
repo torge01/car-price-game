@@ -25,5 +25,7 @@ export type DayResults = {
 };
 export type TodayState =
   | { status: 'not_live'; date: string }
-  | { status: 'live'; date: string; cars: PublicCar[]; reveals: CarReveal[]; results: DayResults | null };
+  | { status: 'live'; date: string; cars: PublicCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: DayMosaic | null };
+/** Where the day's start-screen mosaic images are (`<base>-tall.webp` …) and the photo its zoom starts from. */
+export type DayMosaic = { base: string; start: string };
 export type Box = { x: number; y: number; w: number; h: number }; // all 0..1, relative to image

@@ -8,11 +8,13 @@ const ADMIN = 'owner@example.com';
 const db = testDb();
 let sessionUser: { email: string; email_confirmed_at: string } | null = null;
 const blur = vi.fn();
+const refresh = vi.fn();
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => db }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [], set: () => {} }) }));
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: sessionUser } }) } }) }));
 vi.mock('@/server/admin/photos', () => ({ blurStoredPhoto: (...a: unknown[]) => blur(...a) }));
+vi.mock('@/server/mosaic/refresh', () => ({ refreshMosaicLater: (...a: unknown[]) => refresh(...a) }));
 
 const patchRoute = await import('@/app/api/admin/cars/[id]/route');
 const approveRoute = await import('@/app/api/admin/cars/[id]/approve/route');
@@ -32,6 +34,7 @@ async function draft(over: Record<string, unknown> = {}) {
 beforeEach(async () => {
   sessionUser = null;
   blur.mockReset().mockResolvedValue(undefined);
+  refresh.mockReset();
   vi.stubEnv('EXTENSION_TOKEN', TOKEN);
   vi.stubEnv('ADMIN_EMAIL', ADMIN);
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
@@ -146,5 +149,28 @@ describe('POST .../photos/blur', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     blur.mockRejectedValueOnce(new Error('blurStoredPhoto: upload failed: x'));
     expect((await call(blurRoute.POST, id, body)).status).toBe(500);
+  });
+});
+
+describe('day mosaic refresh after a change', () => {
+  it('approve, pull, edit and blur ask for a refresh of the changed car, failures do not', async () => {
+    asAdmin();
+    const id = await draft({ title: '' });
+    await call(approveRoute.POST, id, {});
+    expect(refresh).not.toHaveBeenCalled();
+    await db.from('cars').update({ title: 'T', price: 5000, photos: [{ path: 'a.webp', width: 1, height: 1 }], play_date: '2030-08-08', position: 1 }).eq('id', id);
+    await call(approveRoute.POST, id, {});
+    expect(refresh).toHaveBeenLastCalledWith(id);
+    expect((await call(patchRoute.PATCH, id, { title: 'Yeni' })).status).toBe(200);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    await call(pullRoute.POST, id, {});
+    expect(refresh).toHaveBeenCalledTimes(3);
+    await call(pullRoute.POST, id, {});
+    expect(refresh).toHaveBeenCalledTimes(3);
+    await call(blurRoute.POST, id, { index: 0, box: { x: 0, y: 0, w: 0.5, h: 0.5 } });
+    expect(refresh).toHaveBeenCalledTimes(4);
+    blur.mockRejectedValueOnce(new Error('blurStoredPhoto: photo changed concurrently, retry'));
+    await call(blurRoute.POST, id, { index: 0, box: { x: 0, y: 0, w: 0.5, h: 0.5 } });
+    expect(refresh).toHaveBeenCalledTimes(4);
   });
 });

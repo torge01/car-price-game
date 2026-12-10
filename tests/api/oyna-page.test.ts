@@ -23,7 +23,7 @@ describe("/oyna page", () => {
     expect(redirect).toHaveBeenCalledWith("/");
   });
   it("renders the game when live", async () => {
-    getTodayState.mockResolvedValue({ status: "live", date: "2026-12-07", cars: [], reveals: [], results: null });
+    getTodayState.mockResolvedValue({ status: "live", date: "2026-12-07", cars: [], reveals: [], results: null, mosaic: null });
     await TodayGame();
     expect(redirect).not.toHaveBeenCalled();
   });

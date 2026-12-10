@@ -6,6 +6,8 @@ import { dailyScore, multiplier } from '@/lib/scoring';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { binCounts, buildGuessHistogram, SCORE_BINS, scorePosition } from '@/lib/histogram';
 import { resetDb, seedDay, testDb } from '../helpers/db';
+import { fingerprint } from '@/server/mosaic/names';
+import { loadMosaicDay } from '@/server/mosaic/build';
 
 const db = testDb();
 const now = new Date('2026-12-07T09:00:00Z');
@@ -67,6 +69,11 @@ describe('getTodayState', () => {
     expect(state.cars.map((c) => c.position)).toEqual([1, 2, 3, 4, 5]);
     for (const car of state.cars) expect(car).not.toHaveProperty('description');
     expect(state.cars[0].photos[0]).toMatch(/^https?:\/\/.*\/photos\/test\/car1\.webp$/);
+    const fp = fingerprint((await loadMosaicDay(db, date)).cars);
+    expect(state.mosaic).toEqual({
+      base: expect.stringMatching(new RegExp(`/photos/mosaic/${date}/${fp}$`)),
+      start: state.cars[0].photos[0],
+    });
     const json = JSON.stringify(state);
     expect(json).not.toContain('"price"');
     for (const p of PRICES) expect(json).not.toContain(String(p));

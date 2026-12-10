@@ -2,12 +2,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { asResponse, requireAdminSession } from '@/lib/supabase/auth';
 import { deleteDraft, updateCar, type CarPatch, type UpdateError } from '@/server/admin/cars';
 import { isUuid, readJson } from '@/server/admin/http';
+import { refreshMosaicLater } from '@/server/mosaic/refresh';
 
 const STATUS: Record<UpdateError, number> = {
   not_found: 404, price_locked: 409, slot_locked: 409, slot_taken: 409, conflict: 409, no_slot: 422,
   invalid_photos: 422, invalid_price: 422, invalid_date: 422, invalid_position: 422, invalid_field: 422,
 };
 const KEYS = ['title', 'city', 'district', 'listedOn', 'specs', 'description', 'price', 'photos', 'playDate', 'position'];
+
+export const maxDuration = 60;
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
@@ -25,6 +28,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const patch = Object.fromEntries(Object.entries(b).filter(([k]) => KEYS.includes(k))) as CarPatch;
   try {
     const r = await updateCar(createAdminClient(), id, patch);
+    if (r.ok) refreshMosaicLater(id);
     return r.ok ? Response.json({ ok: true }) : Response.json({ error: r.error, ...(r.blocker ? { blocker: r.blocker } : {}) }, { status: STATUS[r.error] });
   } catch (e) {
     console.error('update car failed', e);
