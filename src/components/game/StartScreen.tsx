@@ -9,7 +9,8 @@ import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
 import { CarMosaic } from "./start/CarMosaic";
 
-// Layout from the owner's v0 design (Chat 11); the picture is a photomosaic of today's listing photos forming one big car.
+// Texts and buttons from the owner's v0 design (Chat 11), on a card over a full-screen photomosaic: today's listing
+// photos forming one big car.
 const pill =
   "flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/30 sm:text-base";
 const primary = `${pill} bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-700`;
@@ -36,7 +37,7 @@ export function StartScreen({ state }: { state: TodayState }) {
     if (results) {
       body = (
         <>
-          <div className="flex w-full flex-col items-center gap-3 rounded-3xl bg-white p-4 shadow-soft">
+          <div className="flex w-full flex-col items-center gap-3">
             <div className="flex flex-col items-center">
               <p className="text-sm text-mist-ink">{strings.dailyScore}</p>
               <p className="text-5xl font-bold leading-none tracking-tight text-indigo-600">{formatMultiplier(results.score)}</p>
@@ -83,12 +84,12 @@ export function StartScreen({ state }: { state: TodayState }) {
   }
 
   return (
-    <div className="min-h-dvh bg-page text-ink">
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-5 pt-4 sm:max-w-xl sm:pt-8">
-        <div className="flex min-h-32 flex-1 items-center justify-center [container-type:size]">
-          <CarMosaic photos={mosaicPhotos(state)} className="w-[min(100cqw,150cqh)]" />
-        </div>
-        <section className="fx-rise flex flex-col items-center gap-4 text-center" style={{ "--delay": "1500ms" } as React.CSSProperties}>
+    <div className="relative min-h-dvh bg-ink text-ink">
+      <CarMosaic photos={mosaicPhotos(state)} />
+      {/* The card arrives as the zoom-out ends; the top part of the screen stays free for the car. */}
+      <div className="relative mx-auto flex min-h-dvh max-w-md flex-col justify-end px-4 pb-4 pt-[42dvh] sm:pb-8">
+        <section className="fx-rise flex flex-col items-center gap-4 rounded-3xl bg-white/90 p-5 text-center shadow-2xl backdrop-blur-md"
+          style={{ "--delay": "2800ms" } as React.CSSProperties}>
           <header className="flex flex-col items-center gap-1">
             <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{strings.appName}</h1>
             <p className="text-mist-ink">{subtitle}</p>

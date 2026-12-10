@@ -1,34 +1,56 @@
-// Photomosaic for the start screen: many small photos that, seen from afar, form one big car picture.
+// Photomosaic for the start screen background: many small photos that, seen from afar, form one big car picture.
 // The big picture is drawn here with canvas paths (our own drawing, no rights issues); the small photos are
 // today's listing photos. Each tile gets the photo whose brightness best matches its spot, then is tinted
 // toward that spot's colour, the usual trick when there are only a few photos to choose from.
 
-export const MOSAIC_COLS = 36;
-export const MOSAIC_ROWS = 24;
-/** The big picture is designed on a 360×240 board: 10 units per tile. */
+/** The car is designed on a 360×240 board (sky, car, road) and scaled into the top part of the screen. */
 const BOARD_W = 360;
 const BOARD_H = 240;
+/** The text card covers the bottom of the screen, so the car sits in the top part. */
+const CAR_REGION = 0.54;
+/** A point on the car's door, in board units: the zoom-out starts from the tile there. */
+export const DOOR = { x: 170, y: 168 };
 
-/** Draws the big car (side view, facing right) to fill a w×h canvas. */
-export function drawCar(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.save();
-  ctx.scale(w / BOARD_W, h / BOARD_H);
+export type Box = { x: number; y: number; w: number; h: number };
 
-  const sky = ctx.createLinearGradient(0, 0, 0, 200);
+/** Where the 360×240 car board goes on a w×h screen: as big as fits in the top part, centred there. */
+export function carBox(w: number, h: number): Box {
+  const regionH = h * CAR_REGION;
+  const bw = Math.min(w * 0.96, regionH * 0.9 * (BOARD_W / BOARD_H));
+  const bh = bw * (BOARD_H / BOARD_W);
+  return { x: (w - bw) / 2, y: (regionH - bh) / 2 + h * 0.02, w: bw, h: bh };
+}
+
+/** Draws the whole background: sky everywhere, the road and dark ground under the car, the car in carBox. */
+export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const box = carBox(w, h);
+  const k = box.w / BOARD_W;
+  const sky = ctx.createLinearGradient(0, 0, 0, box.y + 200 * k);
   sky.addColorStop(0, "#312e81");
   sky.addColorStop(1, "#6366f1");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, BOARD_W, BOARD_H);
-  // Road.
+  ctx.fillRect(0, 0, w, h);
+  const roadY = box.y + 212 * k;
   ctx.fillStyle = "#1e1b4b";
-  ctx.fillRect(0, 212, BOARD_W, 28);
+  ctx.fillRect(0, roadY, w, h - roadY);
   ctx.fillStyle = "#a5b4fc";
-  for (let x = 6; x < BOARD_W; x += 60) ctx.fillRect(x, 226, 30, 4);
+  const dash = 60 * k;
+  for (let x = box.x + 6 * k - dash * Math.ceil(box.x / dash); x < w; x += dash) ctx.fillRect(x, box.y + 226 * k, 30 * k, 4 * k);
+  ctx.save();
+  ctx.translate(box.x, box.y);
+  ctx.scale(k, k);
+  drawCar(ctx);
+  ctx.restore();
+}
+
+/** The car itself (side view, facing right), in 360×240 board units. */
+function drawCar(ctx: CanvasRenderingContext2D) {
   // Shadow under the car.
   ctx.fillStyle = "rgba(15,13,36,0.6)";
   ctx.beginPath();
   ctx.ellipse(182, 214, 160, 9, 0, 0, Math.PI * 2);
   ctx.fill();
+
 
   const yellow = "#facc15";
   // Cabin (roof and pillars).
@@ -86,7 +108,6 @@ export function drawCar(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.arc(cx, 194, 13, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.restore();
 }
 
 export type Rgb = [number, number, number];
