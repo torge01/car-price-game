@@ -21,6 +21,10 @@ describe("GuessBox", () => {
     fireEvent.click(screen.getByRole("button", { name: strings.tahminEt }));
     expect(onSubmit).toHaveBeenCalledWith(value);
   });
+  it("uses no green", () => {
+    const { container } = render(<GuessBox onSubmit={() => {}} disabled={false} />);
+    expect(container.innerHTML).not.toMatch(/green-/);
+  });
   it("formats thousands while typing", () => {
     render(<GuessBox onSubmit={() => {}} disabled={false} />);
     const input = screen.getByRole("textbox") as HTMLInputElement;

@@ -1,20 +1,16 @@
 import type { PublicCar } from "@/lib/types";
 import { strings } from "@/lib/strings";
-import { formatThousands, formatTL, formatTurkishDate } from "@/lib/format";
+import { formatThousands, formatTL } from "@/lib/format";
 import { PhotoGallery } from "./PhotoGallery";
-
-export const FAKE_PRICE_TEXT = "1.234.567 TL";
 
 function parts(list: string[]): string {
   if (list.length === 0) return strings.none;
   return `${list.length} ${strings.partsSuffix} (${list.join(", ")})`;
 }
 
-export function ListingView({ car }: { car: PublicCar }) {
+export function ListingView({ car, children }: { car: PublicCar; children?: React.ReactNode }) {
   const s = car.specs;
   const place = [car.city, car.district].filter(Boolean).join(" / ");
-  const date = car.listedOn ? `${strings.listedOn} ${formatTurkishDate(car.listedOn)}` : "";
-  const sub = [place, date].filter(Boolean).join(" · ");
 
   // Same rows, same order as the listing site; `danger` marks a row the player must not miss.
   const rows: [string, string | null, boolean?][] = [
@@ -41,25 +37,27 @@ export function ListingView({ car }: { car: PublicCar }) {
   ];
 
   return (
-    <article className="w-full max-w-md mx-auto bg-white text-neutral-900">
-      <PhotoGallery photos={car.photos} />
-      <h2 className="px-4 pt-3 pb-1 text-base font-bold break-words">{car.title}</h2>
-      {sub && <p className="px-4 pb-2 text-xs text-neutral-500">{sub}</p>}
-      <p aria-hidden="true" className="mx-4 my-1 text-[22px] font-extrabold text-red-700 blur-[7px] select-none">
-        {FAKE_PRICE_TEXT}
-      </p>
-      <table className="w-[calc(100%-2rem)] mx-4 my-2 border-collapse text-[12.5px]">
-        <tbody>
-          {rows
-            .filter(([, v]) => v !== null)
-            .map(([label, value, danger]) => (
-              <tr key={label} className={`border-b border-neutral-100${danger ? " text-red-700 font-bold" : ""}`}>
-                <td className={`py-1.5 w-[45%] align-top ${danger ? "" : "text-neutral-500"}`}>{label}</td>
-                <td className="py-1.5 break-words">{value}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
+    <article className="w-full bg-white text-slate-900 lg:grid lg:h-[calc(100dvh-var(--topbar-h))] lg:grid-cols-[3fr_2fr]">
+      <PhotoGallery photos={car.photos} className="h-60 sm:h-80 lg:h-full" />
+      <div className="flex min-h-0 flex-col lg:h-full">
+        <h2 className="px-4 pt-3 pb-1 text-lg font-bold break-words">{car.title}</h2>
+        {place && <p className="px-4 pb-2 text-sm text-slate-500">{place}</p>}
+        <div className="flex-1 lg:overflow-y-auto">
+          <table className="mx-4 my-2 w-[calc(100%-2rem)] border-collapse text-sm">
+            <tbody>
+              {rows
+                .filter(([, v]) => v !== null)
+                .map(([label, value, danger]) => (
+                  <tr key={label} className={`border-b border-slate-100${danger ? " text-red-700 font-bold" : ""}`}>
+                    <td className={`py-1.5 w-[45%] align-top ${danger ? "" : "text-slate-500"}`}>{label}</td>
+                    <td className="py-1.5 break-words">{value}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+        {children && <div className="sticky bottom-0 border-t border-slate-200 bg-white lg:static">{children}</div>}
+      </div>
     </article>
   );
 }

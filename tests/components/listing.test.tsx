@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { ListingView, FAKE_PRICE_TEXT } from "@/components/game/ListingView";
+import { ListingView } from "@/components/game/ListingView";
 import { PhotoGallery } from "@/components/game/PhotoGallery";
 import type { PublicCar } from "@/lib/types";
 import { EMPTY_SPECS } from "@/lib/specs";
@@ -22,29 +22,33 @@ function makeCar(over: Partial<PublicCar["specs"]> = {}): PublicCar {
 
 describe("ListingView", () => {
   it("renders title and km", () => {
-    render(<ListingView car={makeCar()} />);
+    render(<ListingView car={makeCar()}><div /></ListingView>);
     expect(screen.getByText("Test Marka Model 1.6")).toBeTruthy();
     expect(screen.getByText("98.000")).toBeTruthy();
   });
-  it("shows the fake price blurred and aria-hidden", () => {
-    render(<ListingView car={makeCar()} />);
-    const el = screen.getByText(FAKE_PRICE_TEXT);
-    expect(FAKE_PRICE_TEXT).toBe("1.234.567 TL");
-    expect(el.getAttribute("aria-hidden")).toBe("true");
-    expect(el.className).toContain("blur");
+  it("shows no fake price, no listing date and no description", () => {
+    const { container } = render(<ListingView car={{ ...makeCar(), listedOn: "2026-12-01" } as PublicCar}><div>guess</div></ListingView>);
+    expect(screen.queryByText("1.234.567 TL")).toBeNull();
+    expect(screen.queryByText(/ilan tarihi/)).toBeNull();
+    expect(container.textContent).not.toContain("Temiz");
+    expect(screen.getByText("guess")).toBeTruthy();
+  });
+  it("pins the guess area to the bottom on phones", () => {
+    render(<ListingView car={makeCar()}><div data-testid="g" /></ListingView>);
+    expect(screen.getByTestId("g").parentElement!.className).toContain("sticky");
   });
   it("shows Değişen: Yok when no changed parts", () => {
-    render(<ListingView car={makeCar()} />);
+    render(<ListingView car={makeCar()}><div /></ListingView>);
     const row = screen.getByText("Değişen").closest("tr")!;
     expect(row.textContent).toContain("Yok");
   });
   it("omits rows with null values", () => {
-    render(<ListingView car={makeCar({ sellerType: null })} />);
+    render(<ListingView car={makeCar({ sellerType: null })}><div /></ListingView>);
     expect(screen.queryByText("Kimden")).toBeNull();
     expect(screen.queryByText("Kasa Tipi")).toBeNull();
   });
   it("shows optional rows when present", () => {
-    render(<ListingView car={makeCar({ bodyType: "Sedan", enginePower: "120 HP", drivetrain: "Önden" })} />);
+    render(<ListingView car={makeCar({ bodyType: "Sedan", enginePower: "120 HP", drivetrain: "Önden" })}><div /></ListingView>);
     expect(screen.getByText("Kasa Tipi")).toBeTruthy();
     expect(screen.getByText("Motor Gücü")).toBeTruthy();
     expect(screen.getByText("Çekiş")).toBeTruthy();
@@ -62,7 +66,7 @@ const rowOf = (label: string) => screen.getByText(label).closest("tr")!;
 
 describe("ListingView detail rows", () => {
   it("lists the rows in the listing site's order", () => {
-    const { container } = render(<ListingView car={{ ...makeCar(), specs: FULL }} />);
+    const { container } = render(<ListingView car={{ ...makeCar(), specs: FULL }}><div /></ListingView>);
     expect(labels(container)).toEqual([
       "Marka", "Seri", "Model", "Yıl", "Yakıt", "Vites", "Araç Durumu", "KM", "Kasa Tipi", "Motor Gücü", "Motor Hacmi",
       "Çekiş", "Renk", "Servis Garantisi", "Ağır Hasar Kayıtlı", "Plaka / Uyruk", "Kimden", "Boyalı", "Değişen", "Hasar kaydı",
@@ -71,24 +75,24 @@ describe("ListingView detail rows", () => {
     expect(rowOf("Vites").textContent).toContain("Otomatik");
   });
   it("shows ağır hasar Evet in bold red", () => {
-    render(<ListingView car={makeCar({ heavyDamage: true })} />);
+    render(<ListingView car={makeCar({ heavyDamage: true })}><div /></ListingView>);
     const row = rowOf("Ağır Hasar Kayıtlı");
     expect(row.textContent).toContain("Evet");
     expect(row.className).toContain("text-red-700");
     expect(row.className).toContain("font-bold");
   });
   it("shows ağır hasar Hayır like any other row", () => {
-    render(<ListingView car={makeCar({ heavyDamage: false })} />);
+    render(<ListingView car={makeCar({ heavyDamage: false })}><div /></ListingView>);
     const row = rowOf("Ağır Hasar Kayıtlı");
     expect(row.textContent).toContain("Hayır");
     expect(row.className).not.toContain("text-red");
   });
   it("hides ağır hasar when unknown", () => {
-    render(<ListingView car={makeCar({ heavyDamage: null })} />);
+    render(<ListingView car={makeCar({ heavyDamage: null })}><div /></ListingView>);
     expect(screen.queryByText("Ağır Hasar Kayıtlı")).toBeNull();
   });
   it("shows only the filled rows of an old car", () => {
-    const { container } = render(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, year: 2015 } }} />);
+    const { container } = render(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, year: 2015 } }}><div /></ListingView>);
     expect(labels(container)).toEqual(["Yıl", "Boyalı", "Değişen"]);
   });
 });

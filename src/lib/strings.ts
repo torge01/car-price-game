@@ -15,7 +15,6 @@ export const strings = {
   errorInvalid: "Bu bir fiyat gibi görünmüyor",
   errorTooSmall: "En az 1.000 TL",
   errorTooLarge: "En fazla 10 milyar TL",
-  listedOn: "ilan tarihi",
   specMake: "Marka",
   specSeries: "Seri",
   specModel: "Model",

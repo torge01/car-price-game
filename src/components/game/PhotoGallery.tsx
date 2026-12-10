@@ -3,13 +3,13 @@
 import { useRef, useState } from "react";
 import { strings } from "@/lib/strings";
 
-export function PhotoGallery({ photos }: { photos: string[] }) {
+export function PhotoGallery({ photos, className = "h-60 sm:h-80" }: { photos: string[]; className?: string }) {
   const [index, setIndex] = useState(0);
   const touchX = useRef<number | null>(null);
   const n = photos.length;
 
   if (n === 0) {
-    return <div className="h-[190px] w-full bg-gradient-to-br from-slate-200 to-slate-400" />;
+    return <div className={`${className} w-full bg-gradient-to-br from-slate-200 to-slate-400`} />;
   }
 
   const go = (d: number) => setIndex((i) => Math.min(n - 1, Math.max(0, i + d)));
@@ -17,7 +17,7 @@ export function PhotoGallery({ photos }: { photos: string[] }) {
 
   return (
     <div
-      className="relative h-[190px] w-full overflow-hidden bg-slate-300 sm:h-[260px]"
+      className={`relative w-full overflow-hidden bg-slate-300 ${className}`}
       onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touchX.current == null) return;
@@ -63,7 +63,7 @@ export function PhotoGallery({ photos }: { photos: string[] }) {
           </button>
         </>
       )}
-      <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[11px] text-white">
+      <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">
         {index + 1} / {n}
       </span>
     </div>

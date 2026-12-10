@@ -108,9 +108,10 @@ export function Game({ initial }: { initial: TodayState }) {
     body = (
       <>
         <TopBar left={`${strings.carOf} ${live.cars.indexOf(current) + 1} / ${total}`} done={allReveals.length} total={total} />
-        <ListingView key={`listing-${current.id}`} car={current} />
-        {error && <p role="alert" className="px-4 pb-2 text-sm text-red-600">{error}</p>}
-        <GuessBox key={`guess-${current.id}`} onSubmit={(v) => submit(current.id, v)} disabled={submitting} />
+        <ListingView key={`listing-${current.id}`} car={current}>
+          {error && <p role="alert" className="px-4 pt-2 text-sm text-red-600">{error}</p>}
+          <GuessBox key={`guess-${current.id}`} onSubmit={(v) => submit(current.id, v)} disabled={submitting} />
+        </ListingView>
       </>
     );
   } else {

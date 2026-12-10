@@ -3,6 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Height of the game top bar; the car screen fills the rest of the viewport. */
+  --topbar-h: 3rem;
 }
 
 @theme inline {
@@ -12,11 +14,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@media (min-width: 1536px) {
+  html { font-size: 112.5%; }
+}
+
+@media (min-width: 1920px) {
+  html { font-size: 125%; }
 }
 
 body {
