@@ -1,32 +1,45 @@
 import { describe, it, expect } from "vitest";
-import { assignPhotos, luminance, tileColors } from "@/lib/mosaic";
+import { LAYOUTS, NEAR_SPAN, TILE, nearWindow, startCell, variantFor, type Variant } from "@/lib/mosaic";
 
-describe("mosaic", () => {
-  it("brightness: black 0, white 1", () => {
-    expect(luminance([0, 0, 0])).toBe(0);
-    expect(luminance([255, 255, 255])).toBeCloseTo(1);
+const variants: Variant[] = ["tall", "wide"];
+
+describe("mosaic layout", () => {
+  it("output sizes: tall 1120×2440 for phones, wide 1920×1080 for computers", () => {
+    expect([LAYOUTS.tall.cols * TILE, LAYOUTS.tall.rows * TILE]).toEqual([1120, 2440]);
+    expect([LAYOUTS.wide.cols * TILE, LAYOUTS.wide.rows * TILE]).toEqual([1920, 1080]);
   });
 
-  it("averages each tile's colour", () => {
-    // 2×1 tiles of 2×2 pixels: left tile red, right tile half white / half black.
-    const px = (r: number, g: number, b: number) => [r, g, b, 255];
-    const row0 = [...px(255, 0, 0), ...px(255, 0, 0), ...px(255, 255, 255), ...px(0, 0, 0)];
-    const row1 = [...px(255, 0, 0), ...px(255, 0, 0), ...px(255, 255, 255), ...px(0, 0, 0)];
-    const [left, right] = tileColors(new Uint8ClampedArray([...row0, ...row1]), 2, 1, 2);
-    expect(left).toEqual([255, 0, 0]);
-    expect(right).toEqual([127.5, 127.5, 127.5]);
+  it.each(variants)("%s: the start cell is on the car picture and inside the grid", (v) => {
+    const { col, row } = startCell(v);
+    const { cols, rows, car } = LAYOUTS[v];
+    expect(col).toBeGreaterThanOrEqual(0);
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(col).toBeLessThan(cols);
+    expect(row).toBeLessThan(rows);
+    const cx = (col + 0.5) * TILE;
+    const cy = (row + 0.5) * TILE;
+    expect(cx).toBeGreaterThan(car.x);
+    expect(cx).toBeLessThan(car.x + car.size);
+    expect(cy).toBeGreaterThan(car.y);
+    expect(cy).toBeLessThan(car.y + car.size);
   });
 
-  it("dark spots get dark photos, bright spots bright ones; same input, same mosaic", () => {
-    const photos = [0.1, 0.15, 0.2, 0.8, 0.85, 0.9];
-    const pick = assignPhotos([0, 0, 1, 1], photos, 7);
-    expect(pick.slice(0, 2).every((i) => i <= 2)).toBe(true);
-    expect(pick.slice(2).every((i) => i >= 3)).toBe(true);
-    expect(assignPhotos([0, 0, 1, 1], photos, 7)).toEqual(pick);
+  it.each(variants)("%s: the close-up window is inside the grid and holds the start cell", (v) => {
+    const { col0, row0 } = nearWindow(v);
+    const { col, row } = startCell(v);
+    const { cols, rows } = LAYOUTS[v];
+    expect(col0).toBeGreaterThanOrEqual(0);
+    expect(row0).toBeGreaterThanOrEqual(0);
+    expect(col0 + NEAR_SPAN).toBeLessThanOrEqual(cols);
+    expect(row0 + NEAR_SPAN).toBeLessThanOrEqual(rows);
+    expect(col).toBeGreaterThanOrEqual(col0);
+    expect(col).toBeLessThan(col0 + NEAR_SPAN);
+    expect(row).toBeGreaterThanOrEqual(row0);
+    expect(row).toBeLessThan(row0 + NEAR_SPAN);
   });
 
-  it("no photos: no picks; unmeasured photos still get used", () => {
-    expect(assignPhotos([0.5, 0.2], [])).toEqual([-1, -1]);
-    expect(assignPhotos([0.5], [null])).toEqual([0]);
+  it("phones get the tall picture, computers the wide one", () => {
+    expect(variantFor(390, 844)).toBe("tall");
+    expect(variantFor(1440, 900)).toBe("wide");
   });
 });
