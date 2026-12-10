@@ -9,6 +9,7 @@ export const strings = {
   mukemmel: "mükemmel",
   yakinda: "Bugünün arabaları yakında",
   paylas: "Sonucu paylaş",
+  shareKey: "🟩 %15'e kadar · 🟨 %50'ye kadar · 🟧 2 kata kadar · 🟥 daha fazla",
   errorEmpty: "Bir fiyat yaz",
   errorInvalid: "Bu bir fiyat gibi görünmüyor",
   errorTooSmall: "En az 1.000 TL",

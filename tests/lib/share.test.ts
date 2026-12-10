@@ -11,17 +11,19 @@ const results = (ms: number[], score: number): DayResults => ({
 });
 
 describe("shareText", () => {
-  it("builds the four-line share text", () => {
+  it("builds the four-line share text with a key", () => {
     const text = shareText("2026-12-07", results([1.09, 1.18, 1.62, 1.25, 2.4], 1.41), "https://example.com");
-    expect(text).toBe("Arabayı Fiyatla · 7 Aralık\n×1,41\n🟩🟨🟧🟨🟥\nhttps://example.com");
+    expect(text).toBe(
+      "Arabayı Fiyatla · 7 Aralık · ×1,41\n🟩🟨🟧🟨🟥\n🟩 %15'e kadar · 🟨 %50'ye kadar · 🟧 2 kata kadar · 🟥 daha fazla\nhttps://example.com",
+    );
   });
   it("uses the thresholds 1.15 / 1.5 / 2 inclusively", () => {
     const text = shareText("2026-12-07", results([1.15, 1.5, 2, 2.01, 1], 1.5), "https://x.y");
-    expect(text.split("\n")[2]).toBe("🟩🟨🟧🟥🟩");
+    expect(text.split("\n")[1]).toBe("🟩🟨🟧🟥🟩");
   });
   it("orders squares by position", () => {
     const r = results([2.4, 1.0], 1.5);
     r.perCar = [r.perCar[0], r.perCar[1]].reverse();
-    expect(shareText("2026-12-07", r, "u").split("\n")[2]).toBe("🟥🟩");
+    expect(shareText("2026-12-07", r, "u").split("\n")[1]).toBe("🟥🟩");
   });
 });

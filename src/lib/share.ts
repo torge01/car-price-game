@@ -16,9 +16,9 @@ export function shareText(date: string, results: DayResults, siteUrl: string): s
     .map((c) => square(c.multiplier))
     .join("");
   return [
-    `${strings.appName} · ${formatTurkishDate(date)}`,
-    formatMultiplier(results.score),
+    `${strings.appName} · ${formatTurkishDate(date)} · ${formatMultiplier(results.score)}`,
     squares,
+    strings.shareKey,
     siteUrl,
   ].join("\n");
 }
