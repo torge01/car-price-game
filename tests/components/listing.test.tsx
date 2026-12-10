@@ -63,7 +63,7 @@ const FULL = {
   make: "Porsche", series: "911", model: "Turbo", year: 2008, km: 123000, fuel: "Benzin", gearbox: "Otomatik",
   condition: "İkinci El", bodyType: "Coupe", enginePower: "480 hp", engineSize: "3600 cc", drivetrain: "4WD (Sürekli)",
   color: "Füme", warranty: "Hayır", heavyDamage: false, plateOrigin: "Türkiye (TR) Plakalı", sellerType: "Galeriden",
-  paintedParts: [], changedParts: [], damageRecordTL: 5000,
+  paintedParts: [], changedParts: [], damageRecordTL: 5000, range: null, fastChargeTime: null,
 };
 const labels = (container: HTMLElement) => Array.from(container.querySelectorAll("tr td:first-child")).map((td) => td.textContent);
 const rowOf = (label: string) => screen.getByText(label).closest("tr")!;
@@ -94,6 +94,19 @@ describe("ListingView detail rows", () => {
   it("hides ağır hasar when unknown", () => {
     render(<ListingView car={makeCar({ heavyDamage: null })}><div /></ListingView>);
     expect(screen.queryByText("Ağır Hasar Kayıtlı")).toBeNull();
+  });
+  it("adds Menzil and Hızlı Şarj Süresi after Motor Gücü for an electric car", () => {
+    const ev = { ...EMPTY_SPECS, fuel: "Elektrik", enginePower: "204 hp", range: "450 km", fastChargeTime: "30 dk" };
+    const { container } = render(<ListingView car={{ ...makeCar(), specs: ev }}><div /></ListingView>);
+    expect(labels(container)).toEqual(["Yakıt", "Motor Gücü", "Menzil", "Hızlı Şarj Süresi", "Boyalı", "Değişen"]);
+    expect(rowOf("Menzil").textContent).toContain("450 km");
+    expect(rowOf("Hızlı Şarj Süresi").textContent).toContain("30 dk");
+  });
+  it("never shows the electric rows for a fuel car, even if they were filled in", () => {
+    const petrol = { ...EMPTY_SPECS, fuel: "Benzin", range: "450 km", fastChargeTime: "30 dk" };
+    render(<ListingView car={{ ...makeCar(), specs: petrol }}><div /></ListingView>);
+    expect(screen.queryByText("Menzil")).toBeNull();
+    expect(screen.queryByText("Hızlı Şarj Süresi")).toBeNull();
   });
   it("shows only the filled rows of an old car", () => {
     const { container } = render(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, year: 2015 } }}><div /></ListingView>);

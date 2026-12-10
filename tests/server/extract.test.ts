@@ -110,6 +110,14 @@ describe('extractListing', () => {
     expect(r.warnings).toEqual([]);
   });
 
+  it('asks the AI for Menzil and Hızlı Şarj Süresi and keeps them', async () => {
+    const { ai, create } = fakeClient(() => toolReply({ ...valid, fuel: 'Elektrik', range: ' 450 km ', fastChargeTime: '30 dk' }));
+    const r = await extractListing(ai, 't');
+    const tool = (create.mock.calls[0][0] as unknown as { tools: { input_schema: { properties: Record<string, unknown> } }[] }).tools[0];
+    expect(Object.keys(tool.input_schema.properties)).toEqual(expect.arrayContaining(['range', 'fastChargeTime']));
+    expect(r.specs).toMatchObject({ fuel: 'Elektrik', range: '450 km', fastChargeTime: '30 dk' });
+  });
+
   it('reads ağır hasar given as text', async () => {
     const cases: [unknown, boolean | null][] = [
       ['Evet', true], ['Hayır', false], ['var', true], [' YOK ', false], [true, true], ['belki', null],

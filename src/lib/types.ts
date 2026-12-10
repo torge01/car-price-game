@@ -4,6 +4,8 @@ export type CarSpecs = {
   condition: string | null; bodyType: string | null; enginePower: string | null; engineSize: string | null;
   drivetrain: string | null; color: string | null; warranty: string | null; heavyDamage: boolean | null;
   plateOrigin: string | null; sellerType: string | null;
+  /** Electric cars only (shown when Yakıt is Elektrik): Menzil and Hızlı Şarj Süresi, as written on the listing. */
+  range: string | null; fastChargeTime: string | null;
   paintedParts: string[]; changedParts: string[]; damageRecordTL: number | null;
 };
 export type PublicCar = {

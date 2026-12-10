@@ -66,11 +66,13 @@ const SAVE_LISTING_TOOL: Anthropic.Messages.Tool = {
       listedOn: str('İlan tarihi, YYYY-MM-DD'),
       year: num('Model yılı'),
       km: num('Kilometre, sadece sayı'),
-      fuel: str('Yakıt'),
+      fuel: str('Yakıt / Yakıt Tipi, e.g. Benzin, Dizel, Hibrit, Elektrik'),
       gearbox: str('Vites'),
       color: str('Renk'),
       bodyType: str('Kasa tipi'),
       enginePower: str('Motor gücü, e.g. 110 hp'),
+      range: str('Menzil, yalnızca elektrikli araçlarda, ilandaki gibi, e.g. 450 km'),
+      fastChargeTime: str('Hızlı Şarj Süresi, yalnızca elektrikli araçlarda, ilandaki gibi, e.g. 30 dk'),
       drivetrain: str('Çekiş'),
       paintedParts: strList('Boyalı parçalar'),
       changedParts: strList('Değişen parçalar'),
@@ -175,6 +177,8 @@ function fromToolInput(input: unknown): ExtractResult {
   s.color = text('color');
   s.bodyType = text('bodyType');
   s.enginePower = text('enginePower');
+  s.range = text('range');
+  s.fastChargeTime = text('fastChargeTime');
   s.drivetrain = text('drivetrain');
   s.sellerType = text('sellerType');
   s.condition = text('condition');

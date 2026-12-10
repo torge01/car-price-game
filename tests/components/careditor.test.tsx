@@ -99,6 +99,18 @@ describe('CarEditor', () => {
     expect(sent.heavyDamage).toBe(true);
   });
 
+  it('edits Menzil and Hızlı Şarj Süresi and sends them on save', async () => {
+    reply(200, { ok: true });
+    render(<CarEditor car={base()} />);
+    fireEvent.change(screen.getByLabelText('Menzil'), { target: { value: '450 km' } });
+    fireEvent.change(screen.getByLabelText('Hızlı Şarj Süresi'), { target: { value: '30 dk' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body).specs;
+    expect(sent.range).toBe('450 km');
+    expect(sent.fastChargeTime).toBe('30 dk');
+  });
+
   it('saves an old car with every detail field present', async () => {
     reply(200, { ok: true });
     render(<CarEditor car={base({ specs: { ...EMPTY_SPECS, year: 2015 } })} />);

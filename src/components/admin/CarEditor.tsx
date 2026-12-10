@@ -74,6 +74,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
     enginePower: car.specs.enginePower ?? "", drivetrain: car.specs.drivetrain ?? "", sellerType: car.specs.sellerType ?? "",
     painted: car.specs.paintedParts.join(", "), changed: car.specs.changedParts.join(", "),
     damage: car.specs.damageRecordTL?.toString() ?? "",
+    range: car.specs.range ?? "", fastChargeTime: car.specs.fastChargeTime ?? "",
   });
   const [photos, setPhotos] = useState<EditorPhoto[]>(car.photos);
   const [syncedKey, setSyncedKey] = useState(car.photos.map((p) => p.path).join("|"));
@@ -119,6 +120,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
     color: strOrNull(specs.color), bodyType: strOrNull(specs.bodyType), enginePower: strOrNull(specs.enginePower),
     drivetrain: strOrNull(specs.drivetrain), paintedParts: list(specs.painted), changedParts: list(specs.changed),
     damageRecordTL: numOrNull(specs.damage), sellerType: strOrNull(specs.sellerType),
+    range: strOrNull(specs.range), fastChargeTime: strOrNull(specs.fastChargeTime),
   });
 
   const preview: PublicCar = {
@@ -271,6 +273,8 @@ export default function CarEditor({ car }: { car: EditorData }) {
           <Field label={strings.specBody}><input className={inputCls} value={specs.bodyType} onChange={setSpec("bodyType")} /></Field>
           <Field label={strings.specPower}><input className={inputCls} value={specs.enginePower} onChange={setSpec("enginePower")} /></Field>
           <Field label={strings.specDrive}><input className={inputCls} value={specs.drivetrain} onChange={setSpec("drivetrain")} /></Field>
+          <Field label={strings.specRange}><input className={inputCls} value={specs.range} onChange={setSpec("range")} /></Field>
+          <Field label={strings.specFastCharge}><input className={inputCls} value={specs.fastChargeTime} onChange={setSpec("fastChargeTime")} /></Field>
           <Field label={strings.specWarranty}><input className={inputCls} value={specs.warranty} onChange={setSpec("warranty")} /></Field>
           <Field label={strings.specHeavyDamage}>
             <select className={inputCls} value={specs.heavyDamage} onChange={setSpec("heavyDamage")}>

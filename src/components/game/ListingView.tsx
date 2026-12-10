@@ -2,6 +2,7 @@ import type { PublicCar } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { formatThousands, formatTL } from "@/lib/format";
 import { PhotoGallery } from "./PhotoGallery";
+import { isElectric } from "@/lib/specs";
 
 function parts(list: string[]): string {
   if (list.length === 0) return strings.none;
@@ -13,6 +14,7 @@ export function ListingView({ car, children, layout = "game" }: { car: PublicCar
   const wide = layout === "game";
   const s = car.specs;
   const place = [car.city, car.district].filter(Boolean).join(" / ");
+  const ev = isElectric(s.fuel);
 
   // Same rows, same order as the listing site; `danger` marks a row the player must not miss.
   const rows: [string, string | null, boolean?][] = [
@@ -26,6 +28,9 @@ export function ListingView({ car, children, layout = "game" }: { car: PublicCar
     [strings.specKm, s.km != null ? formatThousands(s.km) : null],
     [strings.specBody, s.bodyType],
     [strings.specPower, s.enginePower],
+    // Electric cars only: how far it goes and how fast it charges.
+    [strings.specRange, ev ? s.range : null],
+    [strings.specFastCharge, ev ? s.fastChargeTime : null],
     [strings.specEngineSize, s.engineSize],
     [strings.specDrive, s.drivetrain],
     [strings.specColor, s.color],

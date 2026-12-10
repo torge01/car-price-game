@@ -6,7 +6,7 @@ export const MAX_APPROVE_PHOTOS = 12;
 /** Text fields of `CarSpecs`, in display order. */
 export const SPEC_TEXT_KEYS = [
   'make', 'series', 'model', 'fuel', 'gearbox', 'condition', 'bodyType', 'enginePower', 'engineSize',
-  'drivetrain', 'color', 'warranty', 'plateOrigin', 'sellerType',
+  'drivetrain', 'color', 'warranty', 'plateOrigin', 'sellerType', 'range', 'fastChargeTime',
 ] as const;
 export const SPEC_NUMBER_KEYS = ['year', 'km', 'damageRecordTL'] as const;
 export const SPEC_LIST_KEYS = ['paintedParts', 'changedParts'] as const;
@@ -15,7 +15,13 @@ export const EMPTY_SPECS: CarSpecs = {
   make: null, series: null, model: null, year: null, km: null, fuel: null, gearbox: null, condition: null,
   bodyType: null, enginePower: null, engineSize: null, drivetrain: null, color: null, warranty: null,
   heavyDamage: null, plateOrigin: null, sellerType: null, paintedParts: [], changedParts: [], damageRecordTL: null,
+  range: null, fastChargeTime: null,
 };
+
+/** Yakıt says Elektrik (any letter case): the car gets the electric-only rows. */
+export function isElectric(fuel: string | null): boolean {
+  return fuel?.trim().toLocaleLowerCase('tr-TR') === 'elektrik';
+}
 
 /**
  * Any stored specs JSON -> a complete `CarSpecs`. Cars saved before a field existed (or with a wrong-typed value)

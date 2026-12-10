@@ -39,6 +39,8 @@ export const strings = {
   specBody: "Kasa Tipi",
   specPower: "Motor Gücü",
   specDrive: "Çekiş",
+  specRange: "Menzil",
+  specFastCharge: "Hızlı Şarj Süresi",
   none: "Yok",
   partsSuffix: "parça",
   prevPhoto: "Önceki fotoğraf",

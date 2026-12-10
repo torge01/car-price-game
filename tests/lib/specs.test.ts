@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_SPECS, normalizeSpecs } from '@/lib/specs';
+import { EMPTY_SPECS, isElectric, normalizeSpecs } from '@/lib/specs';
 
 describe('normalizeSpecs', () => {
   it('turns an empty object or null into empty specs', () => {
@@ -33,5 +33,22 @@ describe('normalizeSpecs', () => {
       warranty: 'Hayır', heavyDamage: false, plateOrigin: 'Türkiye (TR) Plakalı',
     };
     expect(normalizeSpecs(full)).toEqual(full);
+  });
+
+  it('keeps the electric-car rows (Menzil, Hızlı Şarj Süresi); old cars get null', () => {
+    const ev = { ...EMPTY_SPECS, fuel: 'Elektrik', range: '450 km', fastChargeTime: '30 dk' };
+    expect(normalizeSpecs(ev)).toEqual(ev);
+    expect(normalizeSpecs({ year: 2015 })).toMatchObject({ range: null, fastChargeTime: null });
+  });
+});
+
+describe('isElectric', () => {
+  it('is true only when Yakıt is Elektrik, whatever the letter case', () => {
+    expect(isElectric('Elektrik')).toBe(true);
+    expect(isElectric(' ELEKTRİK ')).toBe(true);
+    expect(isElectric('elektrik')).toBe(true);
+    expect(isElectric('Hibrit')).toBe(false);
+    expect(isElectric('Benzin')).toBe(false);
+    expect(isElectric(null)).toBe(false);
   });
 });
