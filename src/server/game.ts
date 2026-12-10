@@ -53,6 +53,26 @@ async function loadDayCars(db: Db, date: string): Promise<PublicCarRow[]> {
   return (data ?? []) as PublicCarRow[];
 }
 
+/**
+ * The day's cars as this player plays them: one per position that holds an approved car. If the player guessed a car
+ * that was pulled from that position and replaced, they keep that car (its guess counts for the slot, as in SQL
+ * `day_scores`, migration 0007); otherwise they get the approved car. A pulled car whose position was not refilled is
+ * left out. `guessed` holds the ids of the returned cars the player has guessed.
+ */
+async function pickPlayerCars(db: Db, playerId: string, dayCars: PublicCarRow[]): Promise<{ cars: PublicCarRow[]; guessed: Set<string> }> {
+  const approved = dayCars.filter((c) => c.status === 'approved');
+  const slots = new Set(approved.map((c) => c.position));
+  const candidates = dayCars.filter((c) => slots.has(c.position));
+  if (candidates.length === 0) return { cars: [], guessed: new Set() };
+  const res = await db.from('guesses').select('car_id').eq('player_id', playerId).in('car_id', candidates.map((c) => c.id));
+  if (res.error) throw res.error;
+  const mine = new Set((res.data ?? []).map((g) => g.car_id as string));
+  const cars = approved
+    .map((a) => (mine.has(a.id) ? a : candidates.find((c) => c.position === a.position && c.status === 'pulled' && mine.has(c.id)) ?? a))
+    .sort((x, y) => x.position - y.position);
+  return { cars, guessed: new Set(cars.filter((c) => mine.has(c.id)).map((c) => c.id)) };
+}
+
 /** Counted in SQL (`car_guess_stats`) so it stays correct past the API row cap. */
 async function buildReveal(db: Db, carId: string, playerId: string): Promise<CarReveal> {
   const { data, error } = await db.rpc('car_guess_stats', { p_car: carId, p_player: playerId }).maybeSingle();
@@ -78,22 +98,21 @@ async function buildReveal(db: Db, carId: string, playerId: string): Promise<Car
 
 /** Null unless the player has finished the day. Counts come from SQL (`day_score_stats`), not per-player rows. */
 export async function getDayResults(db: Db, playerId: string, date: string): Promise<DayResults | null> {
-  const [statsRes, carsRes] = await Promise.all([
-    db.rpc('day_score_stats', { d: date, p_player: playerId }).single(),
-    db.from('cars').select('id, position, title, price').eq('play_date', date).eq('status', 'approved').order('position'),
-  ]);
+  const statsRes = await db.rpc('day_score_stats', { d: date, p_player: playerId }).single();
   if (statsRes.error) throw statsRes.error;
-  if (carsRes.error) throw carsRes.error;
   const stats = statsRes.data as DayStatsRow;
   if (stats.score === null) return null;
 
-  const cars = carsRes.data ?? [];
-  const guessRes = await db
-    .from('guesses')
-    .select('car_id, multiplier, guess')
-    .eq('player_id', playerId)
-    .in('car_id', cars.map((c) => c.id as string));
+  // The cars this player actually played (a replaced car they guessed stays theirs), then their prices.
+  const { cars } = await pickPlayerCars(db, playerId, await loadDayCars(db, date));
+  const ids = cars.map((c) => c.id);
+  const [priceRes, guessRes] = await Promise.all([
+    db.from('cars').select('id, price').in('id', ids),
+    db.from('guesses').select('car_id, multiplier, guess').eq('player_id', playerId).in('car_id', ids),
+  ]);
+  if (priceRes.error) throw priceRes.error;
   if (guessRes.error) throw guessRes.error;
+  const priceOf = new Map((priceRes.data ?? []).map((p) => [p.id as string, Number(p.price)]));
   const byCar = new Map(
     (guessRes.data ?? []).map((g) => [g.car_id as string, { multiplier: g.multiplier as number, guess: Number(g.guess) }]),
   );
@@ -104,31 +123,22 @@ export async function getDayResults(db: Db, playerId: string, date: string): Pro
     players: stats.players,
     histogram: { bins: stats.bins, youPos: scorePosition(stats.score) },
     perCar: cars.map((c) => {
-      const mine = byCar.get(c.id as string);
+      const mine = byCar.get(c.id);
       return {
-        position: c.position as number,
-        title: c.title as string,
+        position: c.position,
+        title: c.title,
         multiplier: mine?.multiplier ?? 1,
         guess: mine?.guess ?? 0,
-        price: Number(c.price),
+        price: priceOf.get(c.id) ?? 0,
       };
     }),
   };
 }
 
-/** True when the player has a guess for every approved car of the day. */
+/** True when the player has a guess for every slot of the day (see `pickPlayerCars`). */
 async function hasFinishedDay(db: Db, playerId: string, date: string): Promise<boolean> {
-  const carsRes = await db.from('cars').select('id').eq('play_date', date).eq('status', 'approved');
-  if (carsRes.error) throw carsRes.error;
-  const ids = (carsRes.data ?? []).map((c) => c.id as string);
-  if (ids.length === 0) return false;
-  const guessRes = await db
-    .from('guesses')
-    .select('car_id', { count: 'exact', head: true })
-    .eq('player_id', playerId)
-    .in('car_id', ids);
-  if (guessRes.error) throw guessRes.error;
-  return guessRes.count === ids.length;
+  const { cars, guessed } = await pickPlayerCars(db, playerId, await loadDayCars(db, date));
+  return cars.length > 0 && guessed.size === cars.length;
 }
 
 export async function getTodayState(db: Db, playerId: string, now: Date = new Date()): Promise<TodayState> {
@@ -137,14 +147,7 @@ export async function getTodayState(db: Db, playerId: string, now: Date = new Da
   // Live when all 5 positions are held. A pulled car and its replacement share a position (migration 0006), so count positions.
   if (new Set(dayCars.map((c) => c.position)).size !== 5) return { status: 'not_live', date };
 
-  const playable = dayCars.filter((c) => c.status === 'approved');
-  const guessRes = await db
-    .from('guesses')
-    .select('car_id')
-    .eq('player_id', playerId)
-    .in('car_id', playable.map((c) => c.id));
-  if (guessRes.error) throw guessRes.error;
-  const guessed = new Set((guessRes.data ?? []).map((g) => g.car_id as string));
+  const { cars: playable, guessed } = await pickPlayerCars(db, playerId, dayCars);
 
   const finished = playable.length > 0 && guessed.size === playable.length;
   const [reveals, results] = await Promise.all([
@@ -166,13 +169,22 @@ export async function submitGuess(
   | { ok: false; error: 'day_over' | 'not_found' | 'invalid_guess' }
 > {
   if (!UUID_RE.test(carId)) return { ok: false, error: 'not_found' };
-  const carRes = await db.from('cars').select('id, status, play_date, price').eq('id', carId).maybeSingle();
+  const carRes = await db.from('cars').select('id, status, play_date, position, price').eq('id', carId).maybeSingle();
   if (carRes.error) throw carRes.error;
   const car = carRes.data;
   if (!car || car.status !== 'approved' || !car.play_date) return { ok: false, error: 'not_found' };
   if (car.play_date !== istanbulDate(now)) return { ok: false, error: 'day_over' };
   if (!Number.isInteger(guess) || guess < MIN_GUESS || guess > MAX_GUESS) {
     return { ok: false, error: 'invalid_guess' };
+  }
+  // A player who already guessed the car this one replaced keeps that guess for the slot: no second try.
+  const replaced = await db.from('cars').select('id').eq('play_date', car.play_date).eq('position', car.position).eq('status', 'pulled');
+  if (replaced.error) throw replaced.error;
+  const replacedIds = (replaced.data ?? []).map((c) => c.id as string);
+  if (replacedIds.length > 0) {
+    const prior = await db.from('guesses').select('car_id', { count: 'exact', head: true }).eq('player_id', playerId).in('car_id', replacedIds);
+    if (prior.error) throw prior.error;
+    if ((prior.count ?? 0) > 0) return { ok: false, error: 'not_found' };
   }
 
   // First write wins: a retry (or a second, different guess) leaves the stored row untouched.

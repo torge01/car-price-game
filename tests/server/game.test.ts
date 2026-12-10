@@ -377,3 +377,91 @@ describe('scale: more rows than the API returns per request (max_rows = 1000)', 
     expect(state.status === 'live' && state.results).toEqual(res);
   });
 });
+
+describe('a removed car that was replaced', () => {
+  const NEW_PRICE = 3_000_000;
+  async function pull(id: string) {
+    const { error } = await db.from('cars').update({ status: 'pulled' }).eq('id', id);
+    if (error) throw error;
+  }
+  async function replace(position: number): Promise<string> {
+    const { data, error } = await db.from('cars').insert({
+      status: 'approved', play_date: date, position, title: 'Yeni Araç', price: NEW_PRICE,
+      specs: {}, photos: [{ path: 'test/new.webp', width: 1280, height: 960 }],
+    }).select('id').single();
+    if (error) throw error;
+    return data!.id as string;
+  }
+  const dayScoreCount = async () => {
+    const { data, error } = await db.rpc('day_scores', { d: date });
+    if (error) throw error;
+    return (data as unknown[]).length;
+  };
+
+  it('keeps an earlier player finished: they see the car they guessed, and stay in the comparison', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const early = randomUUID(), late = randomUUID();
+    for (let i = 0; i < 5; i++) await submitGuess(db, early, ids[i], PRICES[i], now);
+    for (let i = 0; i < 4; i++) await submitGuess(db, late, ids[i], PRICES[i] * 2, now);
+    await pull(ids[4]);
+    const repl = await replace(5);
+
+    const e = await getTodayState(db, early, now);
+    if (e.status !== 'live') throw new Error('live');
+    expect(e.cars.map((c) => c.id)).toEqual(ids);
+    expect(e.reveals).toHaveLength(5);
+    expect(e.results).not.toBeNull();
+    expect(e.results!.perCar[4]).toMatchObject({ position: 5, title: 'Test Araç 5', price: PRICES[4], guess: PRICES[4] });
+
+    const l = await getTodayState(db, late, now);
+    if (l.status !== 'live') throw new Error('live');
+    expect(l.cars.map((c) => c.id)).toEqual([...ids.slice(0, 4), repl]);
+    expect(l.results).toBeNull();
+
+    const done = expectOk(await submitGuess(db, late, repl, NEW_PRICE, now));
+    expect(done.results).not.toBeNull();
+    expect(done.results!.players).toBe(2);
+    expect(done.results!.rank).toBe(2); // early guessed every price exactly
+    expect(done.results!.perCar[4]).toMatchObject({ title: 'Yeni Araç', price: NEW_PRICE });
+    expect(await dayScoreCount()).toBe(2);
+  });
+
+  it('refuses a second guess on the replacement from someone who guessed the removed car', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const early = randomUUID();
+    for (let i = 0; i < 5; i++) await submitGuess(db, early, ids[i], PRICES[i], now);
+    await pull(ids[4]);
+    const repl = await replace(5);
+    expect(await submitGuess(db, early, repl, 1_000_000, now)).toEqual({ ok: false, error: 'not_found' });
+    const { count } = await db.from('guesses').select('car_id', { count: 'exact', head: true }).eq('player_id', early).eq('car_id', repl);
+    expect(count).toBe(0);
+  });
+
+  it('counts the current car when a player has guesses on both', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    await pull(ids[4]);
+    const repl = await replace(5);
+    const both = randomUUID();
+    await insertGuesses([
+      ...ids.slice(0, 4).map((id, i) => guessRow(both, id, PRICES[i], PRICES[i])),
+      guessRow(both, ids[4], PRICES[4], PRICES[4]),
+      guessRow(both, repl, NEW_PRICE * 2, NEW_PRICE),
+    ]);
+    const s = await getTodayState(db, both, now);
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.cars[4].id).toBe(repl);
+    expect(s.results!.score).toBeCloseTo(dailyScore([1, 1, 1, 1, 2]), 6);
+  });
+
+  it('still leaves out a removed car that was not replaced', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const p = randomUUID();
+    for (let i = 0; i < 5; i++) await submitGuess(db, p, ids[i], i === 4 ? PRICES[i] * 2 : PRICES[i], now);
+    await pull(ids[4]);
+    const s = await getTodayState(db, p, now);
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.cars.map((c) => c.id)).toEqual(ids.slice(0, 4));
+    expect(s.results!.score).toBeCloseTo(1, 6);
+    expect(s.results!.perCar).toHaveLength(4);
+  });
+});

@@ -4,7 +4,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 
 ## Where things stand (2026-12-10; Chat 5 live)
 
-- `main` is Chat 5 (the redesign), live since 2026-12-10: 391 tests, lint, build and e2e green. Chat 4 is the commit before it.
+- `main` is Chat 5 (the redesign), live since 2026-12-10: 395 tests, lint, build and e2e green. Chat 4 is the commit before it.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
 - Build ledger (every ruling, every deferred minor): `docs/superpowers/build-log.md`
@@ -69,7 +69,9 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
   - Electric cars (2026-12-10, owner request): two new details, Menzil and Hızlı Şarj Süresi. The AI step reads them, the review page can edit them, and the car screen shows them under Motor Gücü only when Yakıt is Elektrik or Hibrit (the listing site labels plug-in hybrids just "Hibrit"; regular hybrids have the rows empty, so nothing extra shows). Older cars simply don't have them; no database change needed.
   - Replacing a removed car (2026-12-10, owner hit it live): a car marked "yayından kaldırıldı" kept blocking its day + position, so a replacement got "Bu gün ve sırada şu araba var". Migration `0006_pulled_frees_slot.sql` lets a removed car keep its record and old guesses but no longer hold the slot. The game counts a day's filled positions (not rows), so a removed car plus its replacement still makes a live 5-car day. The admin day count works the same way, and lists the replacement before the removed car. Players who had already finished that day are asked to guess the replacement; their score then uses it.
   - DEPLOY ORDER for 0006 (opposite of 0005): deploy the code FIRST, then push 0006. Old code + new database would count 6 cars after a replacement and hide the day.
-- Checks on the branch: 391 tests, lint, build and e2e (phone + desktop) green; no `green-` and no `description` in the player code.
+  - A replaced car keeps its guesses (2026-12-10, owner chose option A): players who guessed a removed car keep that guess for its position, see that car in their results and stay in the day's comparison; only players who hadn't reached that position play the replacement. Migration `0007_replaced_slot_keeps_guesses.sql` changes `day_scores`; the game picks each player's car per position the same way, and refuses a second guess on the replacement. A removed car that was not replaced still counts for nothing. A "replace but don't count old guesses" choice could be added later if a car is ever removed for being wrong.
+  - DEPLOY ORDER for 0007: push 0007 FIRST, then the code (new code with the old scoring would show earlier players a finished day with no results).
+- Checks on the branch: 395 tests, lint, build and e2e (phone + desktop) green; no `green-` and no `description` in the player code.
 - DEPLOY ORDER: push migration 0005 with `npx supabase db push --remote` BEFORE merging or pushing to `main`, because Vercel deploys automatically when `main` changes (the app's bin counts change with the migration).
 - Scoring decision (pending): daily scores bunch together. Scoring was NOT changed. The owner runs these in the Supabase SQL Editor (change the date), looks at real guesses, then decides whether to change scoring.
 
