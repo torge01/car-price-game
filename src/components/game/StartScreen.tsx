@@ -10,14 +10,15 @@ import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
 import { CarMosaic } from "./start/CarMosaic";
 
-// Texts and buttons from the owner's v0 design (Chat 11), on a card over a full-screen photomosaic of a car made of
-// listing photos (made once a day on the server, see src/server/mosaic/).
+// Texts and buttons from the owner's v0 design (Chat 11), laid out like a poster over a full-screen photomosaic of a
+// car made of listing photos (made once a day on the server, see src/server/mosaic/): title at the top, car in the
+// middle, how-to and buttons at the bottom, on soft dark fades instead of a card.
 const pill =
-  "flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/30 sm:text-base";
-const primary = `${pill} bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-700`;
-const secondary = `${pill} bg-white text-ink shadow-soft hover:bg-mist`;
+  "flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-400/40 sm:text-base";
+const primary = `${pill} bg-yellow-400 text-ink shadow-lg shadow-black/30 hover:bg-yellow-300`;
+const secondary = `${pill} bg-white/15 text-white ring-1 ring-white/30 backdrop-blur-sm hover:bg-white/25`;
 
-/** If the background never reports back, the card shows anyway after this long. */
+/** If the background never reports back, the title and buttons show anyway after this long. */
 const CARD_FALLBACK_MS = 5000;
 
 export function StartScreen({ state }: { state: TodayState }) {
@@ -42,15 +43,14 @@ export function StartScreen({ state }: { state: TodayState }) {
         <>
           <div className="flex w-full flex-col items-center gap-3">
             <div className="flex flex-col items-center">
-              <p className="text-sm text-mist-ink">{strings.dailyScore}</p>
-              <p className="text-5xl font-bold leading-none tracking-tight text-indigo-600">{formatMultiplier(results.score)}</p>
+              <p className="text-sm text-indigo-100">{strings.dailyScore}</p>
+              <p className="text-5xl font-bold leading-none tracking-tight text-yellow-400">{formatMultiplier(results.score)}</p>
               {results.rank !== null && (
                 <RankLine n={results.players.toLocaleString("tr-TR")} rank={results.rank} pill
                   className="mt-2 rounded-full bg-yellow-400 px-3 py-0.5 text-sm text-ink" />
               )}
             </div>
-            <div className="h-px w-full bg-line" />
-            <Countdown variant="stacked" />
+            <Countdown variant="poster" className="mt-2" />
           </div>
           <div className="grid w-full grid-cols-2 gap-3">
             <ShareButton date={state.date} results={results} className={primary} />
@@ -64,7 +64,7 @@ export function StartScreen({ state }: { state: TodayState }) {
           <div className="flex flex-col items-center gap-2">
             <div className="flex gap-2" aria-hidden="true">
               {Array.from({ length: total }, (_, i) => (
-                <i key={i} className={`block size-3 rounded-full ${i < done ? "bg-indigo-600" : i === done ? "bg-yellow-400" : "bg-indigo-600/15"}`} />
+                <i key={i} className={`block size-3 rounded-full ${i < done ? "bg-white" : i === done ? "bg-yellow-400" : "bg-white/25"}`} />
               ))}
             </div>
             <p className="font-bold">
@@ -77,7 +77,7 @@ export function StartScreen({ state }: { state: TodayState }) {
     } else {
       body = (
         <>
-          <ul className="flex flex-col gap-1.5 text-base leading-relaxed">
+          <ul className="flex flex-col gap-1.5 text-base leading-relaxed [text-shadow:0_1px_3px_rgb(0_0_0/0.6)]">
             {strings.howTo.map((line) => <li key={line}>{line}</li>)}
           </ul>
           <Link href="/oyna" className={primary}>{strings.basla}</Link>
@@ -86,18 +86,25 @@ export function StartScreen({ state }: { state: TodayState }) {
     }
   }
 
+  // "Arabayı Fiyatla": the last word in yellow, as on the poster.
+  const split = strings.appName.lastIndexOf(" ");
+  const fade = `pointer-events-none fixed inset-x-0 transition-opacity duration-700 ${shown ? "opacity-100" : "opacity-0"}`;
   return (
-    <div className="relative min-h-dvh bg-ink text-ink">
+    <div className="relative min-h-dvh bg-ink text-white">
       <CarMosaic mosaic={state.status === "live" ? state.mosaic : null} date={state.date} onDone={() => setShown(true)} />
-      {/* The card arrives as the zoom-out ends; the top part of the screen stays free for the car. */}
-      <div className="relative mx-auto flex min-h-dvh max-w-md flex-col justify-end px-4 pb-4 pt-[42dvh] sm:pb-8">
-        <section className={`${shown ? "fx-rise" : "opacity-0"} flex flex-col items-center gap-4 rounded-3xl bg-white/90 p-5 text-center shadow-2xl backdrop-blur-md`}>
-          <header className="flex flex-col items-center gap-1">
-            <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{strings.appName}</h1>
-            <p className="text-mist-ink">{subtitle}</p>
-          </header>
-          {body}
-        </section>
+      {/* Soft dark fades behind the title and the bottom text, so they read over the busy mosaic. */}
+      <div aria-hidden="true" className={`${fade} top-0 h-[24dvh] bg-gradient-to-b from-[#0e0838]/90 via-[#0e0838]/50 to-transparent`} />
+      <div aria-hidden="true" className={`${fade} bottom-0 h-[52dvh] bg-gradient-to-t from-[#0e0838] via-[#0e0838]/85 to-transparent`} />
+      {/* Title and bottom block arrive as the zoom-out ends; the car stays free in between. */}
+      <div data-poster
+        className={`${shown ? "fx-rise" : "opacity-0"} relative mx-auto flex min-h-dvh max-w-md flex-col items-center justify-between gap-8 px-5 pb-6 pt-7 text-center sm:pb-10 sm:pt-10`}>
+        <header className="flex flex-col items-center gap-1 [text-shadow:0_2px_8px_rgb(0_0_0/0.5)]">
+          <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
+            {strings.appName.slice(0, split + 1)}<span className="text-yellow-400">{strings.appName.slice(split + 1)}</span>
+          </h1>
+          <p className="text-indigo-100">{subtitle}</p>
+        </header>
+        <section className="flex w-full flex-col items-center gap-4">{body}</section>
       </div>
     </div>
   );

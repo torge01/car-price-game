@@ -72,6 +72,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Start screen: one image instead of ~10 photos. Zoom from the day's first photo plays on the first visit of the day only (localStorage `mosaic-seen`); later visits, reduced motion and a missing mosaic show the picture and card at once; no mosaic → the plain car picture.
 - Cleanup cron also deletes day images once the day is over (+1 day) and tile sheets after 30 days.
 - After going live: opening the admin builds any full day that has no mosaic yet (also a safety net if a background build failed); the button forces a rebuild.
+- Start screen as a poster (owner request: the white card covered the mosaic). Design: `docs/superpowers/specs/2026-12-11-start-poster-design.md`. No card: title with yellow "Fiyatla" and the date at the top, the three how-to lines and a yellow button at the bottom, on soft dark fades; halfway and finished screens the same way (countdown has a light `poster` style). The car sits lower (`MOSAIC_VERSION` 2), so every day's mosaic was remade: open the admin once after each deploy that changes the version.
 
 ## Chat 10 — Curve always shown: DONE and live (2026-12-11)
 

@@ -14,7 +14,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const card = () => screen.getByRole("heading", { level: 1 }).closest("section")!;
+/** The title and the bottom text and buttons, laid over the mosaic like a poster (no card). */
+const card = () => screen.getByRole("heading", { level: 1 }).closest("[data-poster]")!;
 const mosaic = { base: "https://x/photos/mosaic/2026-12-07/abc", start: "https://x/photos/car1.webp" };
 
 describe("StartScreen", () => {
@@ -48,6 +49,10 @@ describe("StartScreen", () => {
     expect(screen.queryByRole("link", { name: strings.basla })).toBeNull();
   });
 
+  it("finished: the countdown is shown in its light poster style", () => {
+    render(<StartScreen state={live({ reveals: cars.map((c, i) => reveal(i + 1, 1, 1, 1)), results })} />);
+    expect(screen.getByRole("timer").closest("section")!.dataset.variant).toBe("poster");
+  });
   it("no mosaic for today: the card shows right away", () => {
     render(<StartScreen state={live()} />);
     expect(card().className).not.toContain("opacity-0");
