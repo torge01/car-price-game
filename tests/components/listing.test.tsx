@@ -102,6 +102,13 @@ describe("ListingView detail rows", () => {
     expect(rowOf("Menzil").textContent).toContain("450 km");
     expect(rowOf("Hızlı Şarj Süresi").textContent).toContain("30 dk");
   });
+  it("shows them for a plug-in hybrid (listed as Hibrit) and adds nothing for a regular hybrid", () => {
+    const plugIn = { ...EMPTY_SPECS, fuel: "Hibrit", range: "60 km", fastChargeTime: "2 saat" };
+    const { container, rerender } = render(<ListingView car={{ ...makeCar(), specs: plugIn }}><div /></ListingView>);
+    expect(labels(container)).toEqual(["Yakıt", "Menzil", "Hızlı Şarj Süresi", "Boyalı", "Değişen"]);
+    rerender(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, fuel: "Hibrit" } }}><div /></ListingView>);
+    expect(labels(container)).toEqual(["Yakıt", "Boyalı", "Değişen"]);
+  });
   it("never shows the electric rows for a fuel car, even if they were filled in", () => {
     const petrol = { ...EMPTY_SPECS, fuel: "Benzin", range: "450 km", fastChargeTime: "30 dk" };
     render(<ListingView car={{ ...makeCar(), specs: petrol }}><div /></ListingView>);

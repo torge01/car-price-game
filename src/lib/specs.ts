@@ -18,9 +18,13 @@ export const EMPTY_SPECS: CarSpecs = {
   range: null, fastChargeTime: null,
 };
 
-/** Yakıt says Elektrik (any letter case): the car gets the electric-only rows. */
-export function isElectric(fuel: string | null): boolean {
-  return fuel?.trim().toLocaleLowerCase('tr-TR') === 'elektrik';
+/**
+ * Yakıt says Elektrik or Hibrit (any letter case): the car may show Menzil / Hızlı Şarj Süresi.
+ * The listing site labels plug-in hybrids just "Hibrit"; regular hybrids have those rows empty, so they show nothing extra.
+ */
+export function isChargeable(fuel: string | null): boolean {
+  const f = fuel?.trim().toLocaleLowerCase('tr-TR') ?? '';
+  return f === 'elektrik' || f.includes('hibrit') || f.includes('hybrid');
 }
 
 /**
