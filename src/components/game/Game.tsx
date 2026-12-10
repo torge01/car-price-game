@@ -5,26 +5,11 @@ import { useRouter } from "next/navigation";
 import type { CarReveal, DayResults, TodayState } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { formatTurkishDate } from "@/lib/format";
-import { dailyScore } from "@/lib/scoring";
 import { ListingView } from "./ListingView";
 import { GuessBox } from "./GuessBox";
 import { RevealView } from "./RevealView";
 import { ResultsView } from "./ResultsView";
-
-function TopBar({ left, done, total }: { left: string; done: number; total: number }) {
-  return (
-    <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 text-[13px] font-semibold">
-      <span>{left}</span>
-      {total > 0 && (
-        <span className="flex gap-1" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => (
-            <span key={i} className={`h-2 w-2 rounded-full ${i < done ? "bg-green-600" : "bg-neutral-300"}`} />
-          ))}
-        </span>
-      )}
-    </div>
-  );
-}
+import { TopBar } from "./TopBar";
 
 export function Game({ initial }: { initial: TodayState }) {
   const router = useRouter();
@@ -38,9 +23,12 @@ export function Game({ initial }: { initial: TodayState }) {
 
   if (!live) {
     return (
-      <div className="mx-auto w-full max-w-md px-4 py-16 text-center">
-        <h1 className="text-2xl font-extrabold">{strings.appName}</h1>
-        <p className="mt-3 text-neutral-600">{strings.yakinda}</p>
+      <div className="flex min-h-dvh flex-col bg-white text-slate-900">
+        <TopBar done={0} total={0} label={null} />
+        <div className="mx-auto w-full max-w-md px-4 py-16 text-center">
+          <h1 className="text-2xl font-extrabold">{strings.appName}</h1>
+          <p className="mt-3 text-slate-500">{strings.yakinda}</p>
+        </div>
       </div>
     );
   }
@@ -88,10 +76,9 @@ export function Game({ initial }: { initial: TodayState }) {
     const index = live.cars.findIndex((c) => c.id === showing.carId);
     body = (
       <>
-        <TopBar left={`${strings.carOf} ${index + 1} / ${total}`} done={allReveals.length} total={total} />
+        <TopBar label={`${strings.carOf} ${index + 1} / ${total}`} done={allReveals.length} total={total} />
         <RevealView
           reveal={showing}
-          runningScore={dailyScore(allReveals.map((r) => r.multiplier))}
           isLast={allReveals.length >= total}
           onNext={() => setShowing(null)}
         />
@@ -100,14 +87,14 @@ export function Game({ initial }: { initial: TodayState }) {
   } else if (shownResults) {
     body = (
       <>
-        <TopBar left={`${strings.todayResult} · ${formatTurkishDate(live.date)}`} done={total} total={0} />
+        <TopBar label={formatTurkishDate(live.date)} done={total} total={0} />
         <ResultsView date={live.date} results={shownResults} />
       </>
     );
   } else if (current) {
     body = (
       <>
-        <TopBar left={`${strings.carOf} ${live.cars.indexOf(current) + 1} / ${total}`} done={allReveals.length} total={total} />
+        <TopBar label={`${strings.carOf} ${live.cars.indexOf(current) + 1} / ${total}`} done={allReveals.length} total={total} />
         <ListingView key={`listing-${current.id}`} car={current}>
           {error && <p role="alert" className="px-4 pt-2 text-sm text-red-600">{error}</p>}
           <GuessBox key={`guess-${current.id}`} onSubmit={(v) => submit(current.id, v)} disabled={submitting} />
@@ -116,8 +103,8 @@ export function Game({ initial }: { initial: TodayState }) {
     );
   } else {
     // Every car guessed but no results (e.g. a car was pulled mid-day): nothing left to play.
-    body = <TopBar left={strings.appName} done={total} total={total} />;
+    body = <TopBar label={null} done={total} total={total} />;
   }
 
-  return <div className="mx-auto w-full max-w-md bg-white text-neutral-900">{body}</div>;
+  return <div className="flex min-h-dvh flex-col bg-white text-slate-900">{body}</div>;
 }

@@ -1,101 +1,61 @@
-'use client';
-
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { DayResults } from "@/lib/types";
 import { strings } from "@/lib/strings";
-import { formatMultiplier } from "@/lib/format";
-import { msUntilNextIstanbulMidnight } from "@/lib/day";
-import { shareText } from "@/lib/share";
-import { Histogram } from "./Histogram";
-
-function formatCountdown(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(Math.floor(total / 3600))}:${p(Math.floor((total % 3600) / 60))}:${p(total % 60)}`;
-}
+import { formatMiss, formatMultiplier } from "@/lib/format";
+import { HILL_MIN_GUESSES } from "@/lib/hill";
+import { SCORE_AXIS_MAX } from "@/lib/histogram";
+import { HillChart } from "./HillChart";
+import { RankLine } from "./RankLine";
+import { ShareButton } from "./ShareButton";
+import { Countdown } from "./Countdown";
 
 export function ResultsView({ date, results }: { date: string; results: DayResults }) {
-  const router = useRouter();
-  const [copied, setCopied] = useState(false);
-  const refreshed = useRef(false);
-  const routerRef = useRef(router);
-  useEffect(() => { routerRef.current = router; });
-  // Null on the server and first client render, so the clock can't cause a hydration mismatch.
-  const [left, setLeft] = useState<number | null>(null);
-
-  useEffect(() => {
-    // Fixed deadline, so the countdown reaches 0 instead of wrapping into the next day.
-    const end = Date.now() + msUntilNextIstanbulMidnight();
-    const tick = () => {
-      const ms = Math.max(0, end - Date.now());
-      setLeft(ms);
-      // Midnight passed: ask the server for the new day, once.
-      if (ms === 0 && !refreshed.current) {
-        refreshed.current = true;
-        routerRef.current.refresh();
-      }
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const share = async () => {
-    const text = shareText(date, results, window.location.origin);
-    try {
-      if (typeof navigator.share === "function") {
-        await navigator.share({ text });
-      } else {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // The player dismissed the share sheet or clipboard access was denied; nothing to do.
-    }
-  };
-
+  const { players, rank, histogram } = results;
   return (
-    <div>
-      <div className="px-4 py-3.5 text-center">
-        <div className="text-[13px] text-neutral-500">{strings.dailyScore}</div>
-        <div className="my-0.5 text-[26px] font-extrabold">{formatMultiplier(results.score)}</div>
-        {results.rank !== null && (
-          <div className="text-[13px] text-neutral-500">
-            {strings.rankLine
-              .replace("{n}", results.players.toLocaleString("tr-TR"))
-              .replace("{rank}", String(results.rank))}
-          </div>
-        )}
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 lg:py-10">
+      <div className="text-center">
+        <div className="text-sm text-slate-500 lg:text-base">{strings.dailyScore}</div>
+        <div className="my-1 text-4xl font-extrabold text-indigo-600 lg:text-6xl">{formatMultiplier(results.score)}</div>
+        {rank !== null && <RankLine n={players.toLocaleString("tr-TR")} rank={rank} className="text-base lg:text-xl" />}
       </div>
-      <Histogram
-        title={strings.bugununSiralamasi}
-        bins={results.histogram.bins}
-        dots={null}
-        youPos={results.histogram.youPos}
-        leftLabel={strings.perfectLabel}
-        rightLabel={strings.worstLabel}
-      />
-      <ul className="px-4 pb-3.5 pt-3 text-[12.5px]">
+      {players > 1 && (
+        <div className="mt-6">
+          <HillChart
+            bins={players >= HILL_MIN_GUESSES ? histogram.bins : null}
+            dots={null}
+            youPos={histogram.youPos}
+            answerPos={undefined}
+            band={[0, histogram.youPos]}
+            leftLabel={strings.perfectLabel}
+            rightLabel={`×${SCORE_AXIS_MAX}+`}
+            caption={strings.bandCaptionDay}
+            ariaLabel={strings.bandCaptionDay}
+          />
+        </div>
+      )}
+      <ul className="mt-6 text-sm lg:text-base">
         {[...results.perCar]
           .sort((a, b) => a.position - b.position)
           .map((c) => (
-            <li key={c.position} className="flex justify-between gap-3 border-b border-neutral-100 py-1.5">
-              <span className="min-w-0 break-words">{c.position} · {c.title}</span>
-              <b className="shrink-0">{formatMultiplier(c.multiplier)}</b>
+            <li key={c.position} className="flex items-center justify-between gap-3 border-b border-slate-100 py-2">
+              <span className="min-w-0 break-words">
+                <span className="font-semibold text-slate-900">{c.position} · {c.title}</span>
+                <span className="block text-xs text-slate-500 lg:text-sm">{formatMiss(c.guess, c.price)}</span>
+              </span>
+              <b className="shrink-0 text-slate-900">{formatMultiplier(c.multiplier)}</b>
             </li>
           ))}
       </ul>
-      <div className="px-4 pb-4">
-        <button type="button" onClick={share} className="w-full rounded-xl bg-green-600 py-3 font-bold text-white">
-          {copied ? strings.copied : strings.paylas}
-        </button>
-        <p className="mt-2 text-center text-xs text-neutral-500">
-          {strings.newCarsAt}
-          {left !== null && ` · ${formatCountdown(left)}`}
-        </p>
+      <div className="mt-6 flex flex-col gap-3">
+        <ShareButton date={date} results={results} />
+        <Link
+          href="/"
+          className="w-full rounded-xl border-2 border-indigo-600 py-3 text-center font-bold text-indigo-600 hover:bg-indigo-50 active:bg-indigo-100 lg:text-lg"
+        >
+          {strings.anaSayfa}
+        </Link>
       </div>
+      <Countdown />
     </div>
   );
 }

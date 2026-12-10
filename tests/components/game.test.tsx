@@ -5,6 +5,8 @@ import { strings } from "@/lib/strings";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+vi.mock("next/link", () => ({ default: ({ href, children, ...p }: any) => <a href={href} {...p}>{children}</a> }));
 
 import { EMPTY_SPECS } from "@/lib/specs";
 import { Game } from "@/components/game/Game";
@@ -22,16 +24,16 @@ const cars = [1, 2, 3].map(car);
 
 const reveal = (n: number, price: number, guess: number, m: number): CarReveal => ({
   carId: `car-${n}`, price, guess, multiplier: m,
-  histogram: { bins: new Array(20).fill(1), dots: null, youPos: 0.46, total: 40 },
-  rank: 12,
+  histogram: { bins: new Array(40).fill(1), dots: null, youPos: 0.47, total: 40 },
+  rank: 4,
 });
 const results: DayResults = {
-  score: 1.31, rank: 523, players: 2418,
-  histogram: { bins: new Array(16).fill(2), youPos: 0.15 },
+  score: 1.31, rank: 532, players: 2418,
+  histogram: { bins: new Array(30).fill(2), youPos: 0.15 },
   perCar: [
-    { position: 1, title: "Test Araba 1", multiplier: 1.09, guess: 1, price: 1 },
-    { position: 2, title: "Test Araba 2", multiplier: 1.18, guess: 1, price: 1 },
-    { position: 3, title: "Test Araba 3", multiplier: 1.62, guess: 1, price: 1 },
+    { position: 1, title: "Test Araba 1", multiplier: 1.09, guess: 800000, price: 850000 },
+    { position: 2, title: "Test Araba 2", multiplier: 1.18, guess: 800000, price: 850000 },
+    { position: 3, title: "Test Araba 3", multiplier: 1.62, guess: 800000, price: 850000 },
   ],
 };
 const live = (over: Partial<Extract<TodayState, { status: "live" }>> = {}): TodayState => ({
@@ -68,7 +70,7 @@ describe("Game", () => {
     guess("1400000");
     await waitFor(() => expect(screen.getByText("1.650.000 TL")).toBeTruthy());
     expect(screen.getAllByText("×1,18").length).toBeGreaterThan(0);
-    expect(screen.getByText("40 kişiden 12. oldun")).toBeTruthy();
+    expect(screen.getByText(/40 kişiden/)).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/guess");
     expect(JSON.parse(init.body)).toEqual({ carId: "car-1", guess: 1400000 });
@@ -134,15 +136,9 @@ describe("Game", () => {
     const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
     render(<Game initial={live({ reveals: all, results })} />);
     expect(screen.getByText("×1,31")).toBeTruthy();
-    expect(screen.getByText("2.418 kişiden 523. oldun")).toBeTruthy();
+    expect(screen.getByText(/2\.418 kişiden/)).toBeTruthy();
     expect(screen.getByRole("button", { name: strings.paylas })).toBeTruthy();
     expect(screen.getByText("×1,62")).toBeTruthy();
-  });
-
-  it("shows the rank line", () => {
-    const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
-    render(<Game initial={live({ reveals: all, results })} />);
-    expect(screen.getByText("2.418 kişiden 523. oldun")).toBeTruthy();
   });
 
   it("refreshes once when the countdown reaches zero", () => {
@@ -167,5 +163,61 @@ describe("Game", () => {
     const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
     render(<Game initial={live({ reveals: all, results: { ...results, rank: null } })} />);
     expect(screen.queryByText(/kişiden/)).toBeNull();
+  });
+
+  it('shows the miss, the hill and the rank after a guess', async () => {
+    vi.stubGlobal('fetch', respond(200, { reveal: reveal(1, 850000, 800000, 1.06), results: null }));
+    render(<Game initial={live()} />);
+    guess('800000');
+    await screen.findByText(strings.priceLabel);
+    expect(screen.getByText(/%6 az/)).toBeTruthy();
+    expect(screen.getByText(/40 kişiden/)).toBeTruthy();
+    expect(document.querySelector('path.hill')).toBeTruthy();
+  });
+  it('only player: no chart and no rank', async () => {
+    const solo = { ...reveal(1, 850000, 800000, 1.06), rank: null, histogram: { bins: new Array(40).fill(0), dots: [0.47], youPos: 0.47, total: 1 } };
+    vi.stubGlobal('fetch', respond(200, { reveal: solo, results: null }));
+    render(<Game initial={live()} />);
+    guess('800000');
+    await screen.findByText(strings.priceLabel);
+    expect(document.querySelector('svg')).toBeNull();
+    expect(screen.queryByText(/kişiden/)).toBeNull();
+    expect(screen.getByText(/%6 az/)).toBeTruthy();
+  });
+  it('quiet car: dots and band but no hill', async () => {
+    const quiet = { ...reveal(1, 850000, 800000, 1.06), histogram: { bins: new Array(40).fill(0), dots: [0.3, 0.47, 0.6], youPos: 0.47, total: 3 } };
+    vi.stubGlobal('fetch', respond(200, { reveal: quiet, results: null }));
+    render(<Game initial={live()} />);
+    guess('800000');
+    await screen.findByText(strings.priceLabel);
+    expect(document.querySelector('path.hill')).toBeNull();
+    expect(document.querySelectorAll('circle.dot')).toHaveLength(3);
+  });
+  it('results: rank, per-car misses, Ana sayfa link home', () => {
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
+    expect(screen.getByText(/2418 kişiden|2\.418 kişiden/)).toBeTruthy();
+    expect(screen.getAllByText(/%6 az/).length).toBe(3);
+    expect(screen.getByRole('link', { name: strings.anaSayfa }).getAttribute('href')).toBe('/');
+  });
+  it('results, only player: no chart and no rank', () => {
+    const solo = { ...results, rank: null, players: 1 };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: solo })} />);
+    expect(document.querySelector('svg')).toBeNull();
+    expect(screen.queryByText(/kişiden/)).toBeNull();
+  });
+  it('the game name in the top bar links home', () => {
+    render(<Game initial={live()} />);
+    expect(screen.getByRole('link', { name: strings.appName }).getAttribute('href')).toBe('/');
+  });
+  it('uses no green on player screens', async () => {
+    const { container } = render(<Game initial={live()} />);
+    expect(container.innerHTML).not.toMatch(/green-/);
+    vi.stubGlobal('fetch', respond(200, { reveal: reveal(1, 850000, 800000, 1.06), results: null }));
+    guess('800000');
+    await screen.findByText(strings.priceLabel);
+    expect(container.innerHTML).not.toMatch(/green-/);
+    cleanup();
+    const r = render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
+    expect(r.container.innerHTML).not.toMatch(/green-/);
   });
 });

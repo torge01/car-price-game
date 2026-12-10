@@ -1,64 +1,56 @@
 import type { CarReveal } from "@/lib/types";
 import { strings } from "@/lib/strings";
-import { formatMultiplier, formatShortTL, formatTL } from "@/lib/format";
-import { Histogram } from "./Histogram";
+import { formatMiss, formatMultiplier, formatTL } from "@/lib/format";
+import { HILL_MIN_GUESSES, closerBand } from "@/lib/hill";
+import { HillChart } from "./HillChart";
+import { RankLine } from "./RankLine";
 
 type Props = {
   reveal: CarReveal;
-  runningScore: number;
   isLast: boolean;
   onNext: () => void;
 };
 
-export function RevealView({ reveal, runningScore, isLast, onNext }: Props) {
+export function RevealView({ reveal, isLast, onNext }: Props) {
   const { price, guess, multiplier, histogram, rank } = reveal;
+  const { total, youPos } = histogram;
   return (
-    <div>
-      <div className="px-4 py-3.5 text-center">
-        <div className="text-[13px] text-neutral-500">{strings.priceLabel}</div>
-        <div className="my-0.5 text-[26px] font-extrabold">{formatTL(price)}</div>
-        <div className="text-[13px] text-neutral-500">
-          {strings.yourGuess}: {formatTL(guess)}
+    <div className="mx-auto w-full max-w-2xl px-4 py-6 lg:py-10">
+      <div className="text-center">
+        <div className="text-sm text-slate-500 lg:text-base">{strings.priceLabel}</div>
+        <div className="my-1 text-3xl font-extrabold text-slate-900 lg:text-5xl">{formatTL(price)}</div>
+        <div className="text-sm text-slate-500 lg:text-lg">
+          {strings.yourGuess}: {formatTL(guess)} · {formatMiss(guess, price)}
         </div>
-        <div className="mt-2">
-          <span className="inline-block rounded-[10px] bg-green-50 px-3 py-1 text-lg font-extrabold text-green-700">
+        <div className="mt-3">
+          <span className="inline-block rounded-xl bg-indigo-50 px-3 py-1 text-xl font-extrabold text-indigo-600 lg:text-2xl">
             {formatMultiplier(multiplier)}
           </span>
         </div>
       </div>
-      <Histogram
-        title={strings.herkesNasil}
-        bins={histogram.bins}
-        dots={histogram.dots}
-        youPos={histogram.youPos}
-        answerPos={0.5}
-        leftLabel={formatShortTL(price / 10)}
-        centerLabel={formatShortTL(price)}
-        centerSubLabel={strings.cevap}
-        rightLabel={formatShortTL(price * 10)}
-      />
-      <div className="flex justify-around px-4 py-3 text-center text-xs text-neutral-500">
-        {rank !== null && (
-          <div>
-            <b className="block text-lg text-neutral-900">
-              {strings.rankLine.replace("{n}", String(histogram.total)).replace("{rank}", String(rank))}
-            </b>
-          </div>
-        )}
-        <div>
-          <b className="block text-lg text-neutral-900">{formatMultiplier(runningScore)}</b>
-          {strings.average}
+      {total > 1 && (
+        <div className="mt-6">
+          <HillChart
+            bins={total >= HILL_MIN_GUESSES ? histogram.bins : null}
+            dots={histogram.dots}
+            youPos={youPos}
+            answerPos={0.5}
+            band={closerBand(youPos)}
+            leftLabel={strings.cheap}
+            rightLabel={strings.expensive}
+            caption={strings.bandCaptionCar}
+            ariaLabel={strings.bandCaptionCar}
+          />
+          {rank !== null && <RankLine n={String(total)} rank={rank} className="mt-4 text-center text-lg lg:text-xl" />}
         </div>
-      </div>
-      <div className="px-4 pb-4">
-        <button
-          type="button"
-          onClick={onNext}
-          className="w-full rounded-xl bg-green-600 py-3 font-bold text-white"
-        >
-          {isLast ? strings.seeResult : strings.sonrakiAraba}
-        </button>
-      </div>
+      )}
+      <button
+        type="button"
+        onClick={onNext}
+        className="mt-6 w-full rounded-xl bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 active:bg-indigo-700 lg:text-lg"
+      >
+        {isLast ? strings.seeResult : strings.sonrakiAraba}
+      </button>
     </div>
   );
 }
