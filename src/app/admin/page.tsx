@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdminEmail } from "@/lib/supabase/auth";
 import { addDays, istanbulDate } from "@/lib/day";
 import { listDrafts, listScheduledCars, listUpcoming } from "@/server/admin/cars";
+import { mosaicStatus } from "@/server/mosaic/build";
 import { Recent, Schedule } from "@/components/admin/Schedule";
 import { strings } from "@/lib/strings";
 
@@ -20,12 +21,13 @@ async function Overview() {
     listScheduledCars(db, addDays(today, -7), addDays(today, -1)),
     listDrafts(db),
   ]);
+  const mosaics = await mosaicStatus(db, days.filter((d) => d.live).map((d) => d.date));
 
   return (
     <>
       <section>
         <h2 className="mb-2 text-lg font-semibold">{strings.admin.schedule}</h2>
-        <Schedule days={days} cars={upcomingCars} />
+        <Schedule days={days} cars={upcomingCars} mosaics={mosaics} />
       </section>
       <section>
         <h2 className="mb-2 text-lg font-semibold">{strings.admin.recent}</h2>

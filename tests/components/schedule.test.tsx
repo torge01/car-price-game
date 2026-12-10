@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 import { Recent, Schedule } from '@/components/admin/Schedule';
 import type { ScheduledCar } from '@/server/admin/cars';
 
@@ -23,6 +24,25 @@ describe('Schedule', () => {
     expect(c.textContent).toContain('taslak');
     expect(c.getAttribute('href')).toBe('/admin/cars/c');
     expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+});
+
+describe('Schedule: day mosaic', () => {
+  const days = [
+    { date: '2026-12-12', filled: 5, live: true },
+    { date: '2026-12-13', filled: 5, live: true },
+    { date: '2026-12-14', filled: 3, live: false },
+  ];
+  it('a ready day shows its phone mosaic, linked to the full image; a day being made says so; others nothing', () => {
+    render(<Schedule days={days} cars={[]} mosaics={{
+      '2026-12-12': { ready: true, url: 'https://x/photos/mosaic/2026-12-12/abc-tall.webp' },
+      '2026-12-13': { ready: false, url: null },
+    }} />);
+    const img = screen.getByRole('img', { name: 'Başlangıç mozaiği 2026-12-12' });
+    expect(img.getAttribute('src')).toBe('https://x/photos/mosaic/2026-12-12/abc-tall.webp');
+    expect(img.closest('a')!.getAttribute('href')).toBe('https://x/photos/mosaic/2026-12-12/abc-tall.webp');
+    expect(screen.getAllByText('Mozaik hazırlanıyor…')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Mozaiği yeniden oluştur' })).toHaveLength(2);
   });
 });
 

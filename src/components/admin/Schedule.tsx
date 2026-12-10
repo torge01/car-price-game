@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { strings } from "@/lib/strings";
 import { CARS_PER_DAY, type ScheduledCar, type UpcomingDay } from "@/server/admin/cars";
+import { MosaicRebuild } from "./MosaicRebuild";
 
 const a = strings.admin;
 
@@ -23,7 +24,27 @@ function CarLink({ car }: { car: ScheduledCar }) {
   );
 }
 
-export function Schedule({ days, cars }: { days: UpcomingDay[]; cars: ScheduledCar[] }) {
+export type DayMosaicStatus = { ready: boolean; url: string | null };
+
+/** The day's start-screen mosaic as players will see it on a phone, so the owner can check it before the day. */
+function DayMosaic({ date, status }: { date: string; status: DayMosaicStatus }) {
+  return (
+    <div className="flex items-center gap-3 px-4 pb-3">
+      {status.ready && status.url ? (
+        <a href={status.url} target="_blank" rel="noreferrer" className="shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a stored image shown as is */}
+          <img src={status.url} alt={a.mosaicAlt.replace("{date}", date)} width={72} height={157}
+            className="h-auto w-[72px] rounded-md border border-neutral-200" loading="lazy" />
+        </a>
+      ) : (
+        <span className="text-sm text-neutral-500">{a.mosaicPending}</span>
+      )}
+      <MosaicRebuild date={date} />
+    </div>
+  );
+}
+
+export function Schedule({ days, cars, mosaics = {} }: { days: UpcomingDay[]; cars: ScheduledCar[]; mosaics?: Record<string, DayMosaicStatus> }) {
   return (
     <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
       {days.map((d) => {
@@ -38,6 +59,7 @@ export function Schedule({ days, cars }: { days: UpcomingDay[]; cars: ScheduledC
               </span>
             </div>
             {dayCars.length > 0 && <ul className="pb-1 text-neutral-900">{dayCars.map((c) => <CarLink key={c.id} car={c} />)}</ul>}
+            {mosaics[d.date] && <DayMosaic date={d.date} status={mosaics[d.date]} />}
           </li>
         );
       })}
