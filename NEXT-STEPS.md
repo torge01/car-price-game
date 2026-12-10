@@ -5,7 +5,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 ## Where things stand (2026-12-10; Chat 5 live)
 
 - `main` is Chat 5 (the redesign), live since 2026-12-10: 395 tests, lint, build and e2e green. Chat 4 is the commit before it.
-- Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`
+- Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`; current screens (Chat 5 redesign): `docs/superpowers/specs/2026-12-09-redesign-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
 - Build ledger (every ruling, every deferred minor): `docs/superpowers/build-log.md`
 - Deploy guide for the owner: `docs/deploy.md`. Extension guide: `extension/README.md`. Project overview: `README.md`.
@@ -15,6 +15,16 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Commits must carry the GitHub account's email or Vercel (Hobby) blocks the deploy ("Deployment was blocked"). This repo's `git config user.email` is set to the GitHub no-reply address `163852946+torge01@users.noreply.github.com` (set 2026-12-09; before that commits said just `emir` and deploys from deda77c on were blocked).
 - Known, accepted: no rate limit on `/api/guess` in code (optional Vercel Firewall rule in deploy.md step 7.1).
 - Live at https://car-price-game.vercel.app (Vercel Hobby, functions in `fra1`). Private repo: https://github.com/torge01/car-price-game (`gh` logged in as torge01 on the owner's Mac). Supabase project `car-price-game`, ref `goqnhyrwfkjadvwecgwe`, Central EU (Frankfurt), free plan.
+
+## Open items (owner decides; nothing here is started)
+
+- Scoring: daily scores bunch together. Look at real guesses with the two SQL queries under "Scoring decision (pending)" in the Chat 5 record, then decide whether to change scoring.
+- Share-key wording: the score treats "half the price" like "double the price", so a guess 40% too low gets 🟧 while the key says 🟨 covers "up to %50". Either word the key in multipliers or base the "%N az" text on the multiplier.
+- Start screen says "bugünün 5 arabası hazır" even when a car was removed and not replaced (the game then has 4). One-line fix: use the real count.
+- Back button from `/oyna` to `/` may briefly show the old start screen ("Başla" after guessing); harmless, Başla resumes. Not checked in a browser.
+- Screen readers: the charts' label describes the picture, not the player's result, and the after-guess and results screens have no heading.
+- Removing a car because it was wrong (e.g. wrong price) and then replacing it still counts early players' guesses on the faulty car (option A, 2026-12-10). If that ever matters, add a "replace but don't count old guesses" choice on the review page.
+- Before every live database update: check its deploy order in the Chat 5 record. Some go before the code (0005, 0007), one after (0006).
 
 ## Owner preferences (binding)
 
