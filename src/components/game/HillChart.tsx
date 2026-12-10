@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { strings } from "@/lib/strings";
 import { smoothBins, hillPath } from "@/lib/hill";
 
@@ -14,7 +15,7 @@ type Props = {
 };
 
 const W = 300;
-const H = 130;
+const H = 132;
 const BASE_Y = 100;
 const HILL_H = 70;
 const TAG_W = 40;
@@ -25,8 +26,10 @@ export function HillChart({ bins, dots, youPos, answerPos, band, leftLabel, righ
   const you = clamp01(youPos) * W;
   const tagX = Math.min(W - TAG_W / 2, Math.max(TAG_W / 2, you));
   const d = bins && bins.length > 0 ? hillPath(smoothBins(bins), W, BASE_Y, HILL_H) : null;
+  // Open path along the top of the hill only (drops the closing baseline and side edges of the fill path).
+  const outline = d ? ["M" + d.split(" ")[1].slice(1), ...d.split(" ").slice(2, -2)].join(" ") : null;
   const answer = answerPos === undefined ? null : clamp01(answerPos) * W;
-  const clipId = "hill-band-clip";
+  const clipId = useId();
 
   return (
     <div>
@@ -34,7 +37,8 @@ export function HillChart({ bins, dots, youPos, answerPos, band, leftLabel, righ
         <title>{ariaLabel}</title>
         {d && (
           <>
-            <path className="hill" d={d} fill="#e0e7ff" stroke="#4f46e5" strokeWidth={2} strokeLinejoin="round" />
+            <path className="hill" d={d} fill="#e0e7ff" />
+            <path className="outline" d={outline ?? d} fill="none" stroke="#4f46e5" strokeWidth={2} strokeLinejoin="round" />
             {band && (
               <>
                 <clipPath id={clipId}>
@@ -58,8 +62,8 @@ export function HillChart({ bins, dots, youPos, answerPos, band, leftLabel, righ
           </>
         )}
         <circle className="you" cx={you} cy={BASE_Y} r={8} fill="#facc15" stroke="#fff" strokeWidth={2} />
-        <rect className="you-tag" x={tagX - TAG_W / 2} y={BASE_Y + 12} width={TAG_W} height={TAG_H} rx={6} fill="#facc15" stroke="#ca8a04" strokeWidth={1} />
-        <text x={tagX} y={BASE_Y + 12 + 13} textAnchor="middle" fontSize={11} fontWeight={800} fill="#1e293b">{strings.sen}</text>
+        <rect className="you-tag" x={tagX - TAG_W / 2} y={BASE_Y + 10} width={TAG_W} height={TAG_H} rx={6} fill="#facc15" stroke="#ca8a04" strokeWidth={1} />
+        <text x={tagX} y={BASE_Y + 10 + 13} textAnchor="middle" fontSize={11} fontWeight={800} fill="#1e293b">{strings.sen}</text>
       </svg>
       <div className="mt-1 flex items-start justify-between text-sm font-semibold text-slate-500">
         <span>{leftLabel}</span>
