@@ -12,19 +12,19 @@ export const NEAR_SPAN = 11;
 /** Background colour around the car picture (the picture's edges fade into it). */
 export const BG = "#0e0838";
 /** Bumped when the way mosaics are made changes, so every day gets new files. */
-export const MOSAIC_VERSION = 1;
+export const MOSAIC_VERSION = 2;
 
 export type Variant = "tall" | "wide";
 export type Layout = { cols: number; rows: number; car: { x: number; y: number; size: number } };
 
 /**
  * Grid size per screen shape, and where the car square goes on it (output pixels; it may run past the edges).
- * Phones crop the tall picture at the bottom, computers crop the wide one at the sides; the car sits high up, clear
- * of the text card at the bottom.
+ * Phones crop the tall picture at the bottom, computers crop the wide one at the sides. The car sits between the
+ * title at the top and the text and buttons at the bottom (the start screen is laid out like a poster).
  */
 export const LAYOUTS: Record<Variant, Layout> = {
-  tall: { cols: 28, rows: 61, car: { x: -155, y: -164, size: 1430 } },
-  wide: { cols: 48, rows: 27, car: { x: 385, y: -298, size: 1150 } },
+  tall: { cols: 28, rows: 61, car: { x: -155, y: 56, size: 1430 } },
+  wide: { cols: 48, rows: 27, car: { x: 385, y: -168, size: 1150 } },
 };
 
 /** A point on the car's door, as a share of the car square: the zoom starts from the tile there. */

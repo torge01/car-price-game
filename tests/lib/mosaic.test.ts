@@ -38,6 +38,12 @@ describe("mosaic layout", () => {
     expect(row).toBeLessThan(row0 + NEAR_SPAN);
   });
 
+  it.each(variants)("%s: the car's roof sits below the title (at least 22 percent down the picture)", (v) => {
+    const { rows, car } = LAYOUTS[v];
+    const roof = car.y + 0.39 * car.size; // the roof is 39 % down the car square
+    expect(roof / (rows * TILE)).toBeGreaterThanOrEqual(0.22);
+  });
+
   it("phones get the tall picture, computers the wide one", () => {
     expect(variantFor(390, 844)).toBe("tall");
     expect(variantFor(1440, 900)).toBe("wide");
