@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-09)
+## Where things stand (2026-12-10; Chat 5 built on `chat5-redesign`, not merged)
 
 - Everything is on `main` (one squash commit; the build branch was deleted). All 14 plan tasks built and reviewed; final Opus whole-branch review done, its one fix wave applied and re-reviewed clean. 337 tests green, lint and build clean.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`
@@ -52,9 +52,39 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
-## Chat 5 — Redesign from friends' feedback (not started)
+## Chat 5 — Redesign from friends' feedback: DONE, not merged or deployed yet (2026-12-10)
 
-- The UI feels crowded: keep only what helps guessing, make it minimal.
-- At the end of the game players want a way back to a main screen (today the site opens straight onto the first car; there is no main screen yet — decide what it is).
-- The game is held to phone width everywhere (`max-w-md` in `src/components/game/Game.tsx`, `ListingView.tsx`). It should fit the screen it is played on: phone, tablet, PC, smart TV.
-- Start with superpowers:brainstorming and picture mockups (visual companion) with the owner.
+- Status: built on branch `chat5-redesign`, not merged or deployed yet.
+- Spec: `docs/superpowers/specs/2026-12-09-redesign-design.md`; plan: `docs/superpowers/plans/2026-12-09-redesign.md`.
+- Why: friends found the game crowded (nobody reads the seller's description), had no way back after finishing, didn't understand the chart after a guess, disliked the green, and the shared squares meant nothing to others. The game was also held to phone width.
+- What changed:
+  - Start screen at `/` (4 states: not started, in progress, finished, no cars yet). The game moved to `/oyna`; results have an "Ana sayfa" button.
+  - Car screen: no seller description, fake price or listing date. Guess box pinned at the bottom on phones, two columns (photo + details) on large screens, text scales up on TVs.
+  - After each guess: hill chart with a "closer than you" band, your rank, and "%N az/fazla". Results: hill chart plus a per-car table.
+  - New colours (palette E: indigo + yellow, no green on player screens). Admin keeps its colours.
+  - Share text has a key line explaining the result.
+  - Chart axes are narrower: after-guess ÷3…×3 with 40 bins; results ×1…×3 with 30 bins. This needs the new migration `supabase/migrations/0005_narrow_axes.sql`.
+  - The extension and the review page no longer read or edit the seller's description. Removed the unused `strings.admin.fieldDescription`.
+- Checks on the branch: 378 tests, lint, build and e2e (phone + desktop) green; no `green-` and no `description` in the player code.
+- DEPLOY ORDER: push migration 0005 FIRST with `npx supabase db push --remote`, THEN deploy the app (the app's bin counts change with the migration).
+- Scoring decision (pending): daily scores bunch together. Scoring was NOT changed. The owner runs these in the Supabase SQL Editor (change the date), looks at real guesses, then decides whether to change scoring.
+
+  Every guess of a day, per car:
+
+  ```sql
+  select c.position as araba, c.title, c.price as fiyat, g.guess as tahmin,
+         round(g.multiplier::numeric, 2) as carpan
+  from guesses g
+  join cars c on c.id = g.car_id
+  where c.play_date = '2026-12-09' and c.status = 'approved'
+  order by c.position, g.multiplier;
+  ```
+
+  Each player's final score of a day:
+
+  ```sql
+  select left(player_id::text, 8) as oyuncu, round(score::numeric, 2) as skor
+  from day_scores('2026-12-09')
+  order by score;
+  ```
+- Deferred minors (final review will triage): GuessBox class order untidy; "no description" test weak (fixture has none); no jsdom test for lg layout classes (e2e desktop covers it); `sm:h-80` gallery height in the admin aside keys off viewport; no test for the `active:` class; reveal outline derived by string-splitting `hillPath` (no helper/test); no test for TopBar height / `--topbar-h`; reveal rank uses `String(total)` vs `tr-TR` on results; start-screen finished-state rank line untested (incl. rank null); `/oyna` live case only asserts no redirect; start dots fixed at 5, not total; admin prompt-absence test keyed on the text "description alanı".

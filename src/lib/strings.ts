@@ -109,7 +109,6 @@ export const strings = {
     fieldCity: "Şehir",
     fieldDistrict: "İlçe",
     fieldListedOn: "İlan tarihi",
-    fieldDescription: "Açıklama",
     fieldPrice: "Fiyat (sadece sen yazarsın)",
     priceLockedHint: "Bu araba için tahmin yapıldı, fiyat değiştirilemez.",
     priceNone: "Henüz fiyat yok",
