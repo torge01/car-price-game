@@ -2,9 +2,9 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-10; Chat 8 live)
+## Where things stand (2026-12-11; Chat 9 live)
 
-- `main` is Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
+- `main` is Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`; current screens (Chat 5 redesign): `docs/superpowers/specs/2026-12-09-redesign-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
@@ -62,6 +62,11 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Review page: inputs for the new fields; "N / 12 · K fotoğraf çıkarın" counter; approve error says how many to remove.
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
+
+## Chat 9 — Answer screen from v0: DONE and live (2026-12-11)
+
+- Ported from the owner's v0 design (GitHub repo `torge01/car-price-game-design`, branch `v0/merge-gauge-results`) to `RevealView` + `src/components/game/reveal/PriceHill.tsx`. The chart zooms the server's ÷3…×3 bins to ÷2…×2, widening to keep the guess in view; "N kişi" closer = rank − 1. Old `HillChart` removed.
+- Owner rule (binding): v0 designs already match the stack and style. Port them as they are and ship; no browser re-checks, fake players or screenshots.
 
 ## Chat 7–8 — Font tried, results screen from v0: DONE and live (2026-12-10)
 
