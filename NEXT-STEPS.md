@@ -2,9 +2,10 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-10; Chat 5 live)
+## Where things stand (2026-12-10; Chat 6 live)
 
-- `main` is Chat 5 (the redesign), live since 2026-12-10: 395 tests, lint, build and e2e green. Chat 4 is the commit before it.
+- `main` is Chat 6 (chart axes + big countdown) on top of Chat 5 (the redesign), live since 2026-12-10: 398 tests, lint, build and e2e green.
+- Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`; current screens (Chat 5 redesign): `docs/superpowers/specs/2026-12-09-redesign-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
 - Build ledger (every ruling, every deferred minor): `docs/superpowers/build-log.md`
@@ -61,6 +62,17 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Review page: inputs for the new fields; "N / 12 · K fotoğraf çıkarın" counter; approve error says how many to remove.
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
+
+## Chat 6 — Chart axes and countdown: DONE and live (2026-12-10)
+
+- Branch `chat6-chart-axis` (previewed first, then `main` moved forward to it). No database change.
+- Why (friends' feedback): the countdown was tiny and at the very bottom, so people didn't realise it's a daily game; the charts had no readable axis; ucuz/pahalı sat misaligned under the chart.
+- Found a bug behind the "cheap" look: the hill's edge line had the class `outline`, which Tailwind turns into a black frame around the hill. Renamed to `hill-line` (grid lines use `gridline`, not `grid`). Avoid Tailwind utility names as SVG class names.
+- Answer screen: price marks under the chart (half price · Cevap · double price, `src/lib/axis.ts`, `formatShortTL` in `src/lib/format.ts`), ucuz/pahalı in the top corners (each hides when the pin covers it), yellow pin "Sen · 2,3 mn".
+- Results: marks ×1 · ×1,5 · ×2 · ×3+, pin "Sen ×1,84", axis bar darkest where the best result is.
+- Countdown: a big card right under the score (results and the finished start screen): "Yeni arabalara kalan süre" + "Oyun her gece yarısı yenilenir. Yarın yine gel!".
+- Tick positions are rounded to 0.1 so server and browser agree (logarithms differed in the last digit → hydration warning).
+- Still open: the owner finds the end screen's overall look low-effort; suggested trying v0 / Lovable / Google Stitch with a screenshot, then porting the chosen look.
 
 ## Chat 5 — Redesign from friends' feedback: DONE and live (2026-12-10)
 
