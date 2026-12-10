@@ -7,8 +7,12 @@ import { getAdminEmail } from "@/lib/supabase/auth";
 import { addDays, istanbulDate } from "@/lib/day";
 import { listDrafts, listScheduledCars, listUpcoming } from "@/server/admin/cars";
 import { mosaicStatus } from "@/server/mosaic/build";
+import { buildMissingLater } from "@/server/mosaic/refresh";
 import { Recent, Schedule } from "@/components/admin/Schedule";
 import { strings } from "@/lib/strings";
+
+/** Missing day mosaics are built after the page is sent (see buildMissingLater), within this limit. */
+export const maxDuration = 60;
 
 async function Overview() {
   await io(); // reads the current time and the signed-in session
@@ -22,6 +26,7 @@ async function Overview() {
     listDrafts(db),
   ]);
   const mosaics = await mosaicStatus(db, days.filter((d) => d.live).map((d) => d.date));
+  buildMissingLater(mosaics);
 
   return (
     <>

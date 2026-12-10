@@ -22,3 +22,22 @@ export function refreshMosaicLater(carId: string): void {
     }
   });
 }
+
+/**
+ * After the admin page is sent, builds the mosaic of each full day that has none yet (the first time after going
+ * live, or when a background build failed), so "being made" on the page is true and the next visit shows it.
+ */
+export function buildMissingLater(status: Record<string, { ready: boolean; url: string | null }>): void {
+  const missing = Object.entries(status).filter(([, s]) => !s.ready).map(([date]) => date);
+  if (missing.length === 0) return;
+  after(async () => {
+    const db = createAdminClient();
+    for (const date of missing) {
+      try {
+        await ensureDayMosaic(db, date);
+      } catch (e) {
+        console.error(`mosaic build of ${date} from the admin page failed`, e);
+      }
+    }
+  });
+}

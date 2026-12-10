@@ -4,9 +4,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // The start-screen mosaic is made by admin routes from our own car picture (src/server/mosaic/render.ts).
+  // The start-screen mosaic is made by the admin page and routes from our own car picture (src/server/mosaic/render.ts).
   outputFileTracingIncludes: {
     "/api/admin/**": ["./public/mosaic/car.webp"],
+    "/admin": ["./public/mosaic/car.webp"],
   },
   turbopack: {
     rules: {

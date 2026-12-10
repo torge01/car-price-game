@@ -71,7 +71,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Matching: average colour in Lab, same photo never within 2 tiles, tiles shifted 80 % toward their spot's colour, car picture blended at 35 % (`SHIFT`/`OVERLAY` in `render.ts`). Phone image 1120×2440 (~550 KB), computer 1920×1080 (~400 KB).
 - Start screen: one image instead of ~10 photos. Zoom from the day's first photo plays on the first visit of the day only (localStorage `mosaic-seen`); later visits, reduced motion and a missing mosaic show the picture and card at once; no mosaic → the plain car picture.
 - Cleanup cron also deletes day images once the day is over (+1 day) and tile sheets after 30 days.
-- After going live: the current day won't have a mosaic until something rebuilds it. Press "Mozaiği yeniden oluştur" on today's (and tomorrow's) row in the admin once.
+- After going live: opening the admin builds any full day that has no mosaic yet (also a safety net if a background build failed); the button forces a rebuild.
 
 ## Chat 10 — Curve always shown: DONE and live (2026-12-11)
 
