@@ -152,7 +152,10 @@ export async function ensureDayMosaic(db: Db, date: string, opts: { force?: bool
     await upload(db, `${base}-${v}.webp`, out.full, '31536000');
     await upload(db, `${base}-${v}-near.webp`, out.near, '31536000');
   }
-  const stale = (await listNames(db, folder)).filter((n) => !n.startsWith(`${fp}-`)).map((n) => `${folder}/${n}`);
+  // Keep only the images of the day's cars as they are now: if they changed while this build ran, a newer build
+  // owns the day and these images (or older ones) are removed, never the newer build's.
+  const current = fingerprint((await loadMosaicDay(db, date)).cars);
+  const stale = (await listNames(db, folder)).filter((n) => !n.startsWith(`${current}-`)).map((n) => `${folder}/${n}`);
   if (stale.length) {
     const rm = await db.storage.from(BUCKET).remove(stale);
     if (rm.error) console.error(`mosaic: could not remove old images of ${date}`, rm.error);

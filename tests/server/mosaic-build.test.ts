@@ -95,6 +95,16 @@ describe('ensureDayMosaic', () => {
     expect(names.every((n) => n.startsWith(fp))).toBe(true);
   });
 
+  it('if the cars change while a build runs, its now-outdated images are not left behind', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const first = fingerprint((await loadMosaicDay(db, date)).cars);
+    const running = ensureDayMosaic(db, date, { today });
+    await new Promise((r) => setTimeout(r, 150)); // the build has read the cars and is downloading photos
+    await db.from('cars').update({ photos: [{ path: 'test/car5.webp', width: 320, height: 240 }] }).eq('id', ids[0]);
+    expect(await running).toBe('built');
+    expect((await list(`mosaic/${date}`)).filter((n) => n.startsWith(first))).toEqual([]);
+  });
+
   it('a photo that cannot be downloaded is skipped; with none at all nothing is built', async () => {
     await seedDay(db, date, PRICES);
     await db.storage.from('photos').remove(['test/car2.webp']);

@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-11; Chat 10 live)
+## Where things stand (2026-12-11; Chat 10 live, Chat 11 mosaic on preview)
 
 - `main` is Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
@@ -62,6 +62,16 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Review page: inputs for the new fields; "N / 12 · K fotoğraf çıkarın" counter; approve error says how many to remove.
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
+
+## Chat 11 — Start-screen photomosaic: built, on preview, NOT live (2026-12-11)
+
+- Branch `chat11-mosaic-start`. Design: `docs/superpowers/specs/2026-12-11-start-mosaic-design.md`; plan: `docs/superpowers/plans/2026-12-11-start-mosaic.md`.
+- Big picture: the owner's AI-made yellow retro coupe (made-up design; a first try was a real Chevrolet Camaro with logos and was rejected). Prepared once by `scripts/prepare-mosaic-car.mjs` into `public/mosaic/car.webp` (grille emblem painted out, edges faded into `BG`).
+- Made once per day on the server (`src/server/mosaic/`): when a day has 5 approved cars, approve / pull / edit / blur rebuild it after the response (Next `after`); the admin shows each full day's phone mosaic with a "Mozaiği yeniden oluştur" button (`POST /api/admin/mosaic`). Files in the `photos` bucket: `mosaic/<date>/<fingerprint>-{tall,wide}[-near].webp` (fingerprint of the approved cars and their photo files, so a pulled car or re-blurred photo is never shown) and `mosaic/tiles/<date>.webp` (the day's tiles, reused by later days; only days already played). No database change.
+- Matching: average colour in Lab, same photo never within 2 tiles, tiles shifted 80 % toward their spot's colour, car picture blended at 35 % (`SHIFT`/`OVERLAY` in `render.ts`). Phone image 1120×2440 (~550 KB), computer 1920×1080 (~400 KB).
+- Start screen: one image instead of ~10 photos. Zoom from the day's first photo plays on the first visit of the day only (localStorage `mosaic-seen`); later visits, reduced motion and a missing mosaic show the picture and card at once; no mosaic → the plain car picture.
+- Cleanup cron also deletes day images once the day is over (+1 day) and tile sheets after 30 days.
+- After going live: the current day won't have a mosaic until something rebuilds it. Press "Mozaiği yeniden oluştur" on today's (and tomorrow's) row in the admin once.
 
 ## Chat 10 — Curve always shown: DONE and live (2026-12-11)
 
