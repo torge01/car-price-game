@@ -7,81 +7,95 @@ import { formatMultiplier, formatTurkishDate } from "@/lib/format";
 import { RankLine } from "./RankLine";
 import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
+import { CarMosaic } from "./start/CarMosaic";
 
-const primary =
-  "w-full rounded-xl bg-indigo-600 py-3.5 text-center text-lg font-bold text-white hover:bg-indigo-700 active:bg-indigo-700 lg:w-72 lg:text-xl";
+// Layout from the owner's v0 design (Chat 11); the picture is a photomosaic of today's listing photos forming one big car.
+const pill =
+  "flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/30 sm:text-base";
+const primary = `${pill} bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-700`;
+const secondary = `${pill} bg-white text-ink shadow-soft hover:bg-mist`;
+
+/** Up to two photos per car (their first ones), so the mosaic has variety without loading every photo. */
+function mosaicPhotos(state: TodayState): string[] {
+  if (state.status !== "live") return [];
+  return [0, 1].flatMap((n) => state.cars.map((c) => c.photos[n])).filter((p): p is string => Boolean(p));
+}
 
 export function StartScreen({ state }: { state: TodayState }) {
-  const name = <h1 className="text-3xl font-black tracking-tight lg:text-5xl">{strings.appName}</h1>;
-  let body: React.ReactNode;
+  let subtitle: string;
+  let body: React.ReactNode = null;
 
   if (state.status !== "live") {
-    body = (
-      <>
-        {name}
-        <p className="text-slate-500 lg:text-xl">{strings.yakinda}</p>
-      </>
-    );
+    subtitle = strings.yakinda;
   } else {
     const date = formatTurkishDate(state.date);
     const total = state.cars.length;
     const done = state.reveals.filter((r) => state.cars.some((c) => c.id === r.carId)).length;
     const results = state.results;
+    subtitle = results || done > 0 ? date : `${date} · ${strings.readyLine}`;
     if (results) {
       body = (
         <>
-          {name}
-          <p className="text-slate-500 lg:text-lg">{date}</p>
-          <div className="mt-2 text-sm text-slate-500 lg:text-base">{strings.dailyScore}</div>
-          <div className="text-5xl font-extrabold leading-none text-indigo-600 lg:text-7xl">{formatMultiplier(results.score)}</div>
-          {results.rank !== null && (
-            <RankLine n={results.players.toLocaleString("tr-TR")} rank={results.rank} className="text-base lg:text-xl" />
-          )}
-          <Countdown className="mt-3 lg:w-96" />
-          <div className="mt-3 flex w-full flex-col gap-3 lg:w-72">
-            <ShareButton date={state.date} results={results} />
-            <Link
-              href="/oyna"
-              className="w-full rounded-xl border-2 border-indigo-600 py-3 text-center font-bold text-indigo-600 hover:bg-indigo-50 active:bg-indigo-100 lg:text-lg"
-            >
-              {strings.sonuclariGor}
-            </Link>
+          <div className="flex w-full flex-col items-center gap-3 rounded-3xl bg-white p-4 shadow-soft">
+            <div className="flex flex-col items-center">
+              <p className="text-sm text-mist-ink">{strings.dailyScore}</p>
+              <p className="text-5xl font-bold leading-none tracking-tight text-indigo-600">{formatMultiplier(results.score)}</p>
+              {results.rank !== null && (
+                <RankLine n={results.players.toLocaleString("tr-TR")} rank={results.rank} pill
+                  className="mt-2 rounded-full bg-yellow-400 px-3 py-0.5 text-sm text-ink" />
+              )}
+            </div>
+            <div className="h-px w-full bg-line" />
+            <Countdown variant="stacked" />
+          </div>
+          <div className="grid w-full grid-cols-2 gap-3">
+            <ShareButton date={state.date} results={results} className={primary} />
+            <Link href="/oyna" className={secondary}>{strings.sonuclariGor}</Link>
           </div>
         </>
       );
     } else if (done > 0) {
       body = (
         <>
-          {name}
-          <p className="text-slate-500 lg:text-lg">{date}</p>
-          <div className="flex justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: total }, (_, i) => (
-              <i key={i} className={`block h-2.5 w-2.5 rounded-full ${i < done ? "bg-indigo-600" : "bg-slate-200"}`} />
-            ))}
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex gap-2" aria-hidden="true">
+              {Array.from({ length: total }, (_, i) => (
+                <i key={i} className={`block size-3 rounded-full ${i < done ? "bg-indigo-600" : i === done ? "bg-yellow-400" : "bg-indigo-600/15"}`} />
+              ))}
+            </div>
+            <p className="font-bold">
+              {strings.progressLine.replace("{done}", String(done)).replace("{total}", String(total))}
+            </p>
           </div>
-          <p className="text-sm text-slate-500 lg:text-base">
-            {strings.progressLine.replace("{done}", String(done)).replace("{total}", String(total))}
-          </p>
-          <Link href="/oyna" className={`mt-3 ${primary}`}>{strings.devamEt}</Link>
+          <Link href="/oyna" className={primary}>{strings.devamEt}</Link>
         </>
       );
     } else {
       body = (
         <>
-          {name}
-          <p className="text-slate-500 lg:text-lg">{`${date} · ${strings.readyLine}`}</p>
-          <ul className="my-2 flex flex-col gap-1 text-slate-700 lg:flex-row lg:gap-8 lg:text-lg">
+          <ul className="flex flex-col gap-1.5 text-base leading-relaxed">
             {strings.howTo.map((line) => <li key={line}>{line}</li>)}
           </ul>
-          <Link href="/oyna" className={`mt-3 ${primary}`}>{strings.basla}</Link>
+          <Link href="/oyna" className={primary}>{strings.basla}</Link>
         </>
       );
     }
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-white px-6 py-10 text-center text-slate-900">
-      <div className="flex w-full max-w-sm flex-col items-center gap-2.5 lg:max-w-4xl lg:gap-4">{body}</div>
+    <div className="min-h-dvh bg-page text-ink">
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-5 pt-4 sm:max-w-xl sm:pt-8">
+        <div className="flex min-h-32 flex-1 items-center justify-center [container-type:size]">
+          <CarMosaic photos={mosaicPhotos(state)} className="w-[min(100cqw,150cqh)]" />
+        </div>
+        <section className="fx-rise flex flex-col items-center gap-4 text-center" style={{ "--delay": "1500ms" } as React.CSSProperties}>
+          <header className="flex flex-col items-center gap-1">
+            <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{strings.appName}</h1>
+            <p className="text-mist-ink">{subtitle}</p>
+          </header>
+          {body}
+        </section>
+      </div>
     </div>
   );
 }

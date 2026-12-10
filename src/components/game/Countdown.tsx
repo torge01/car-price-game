@@ -12,7 +12,7 @@ function formatCountdown(ms: number): string {
 }
 
 /** "card": big centred card (start screen). "tiles": one row with the time in dark digit tiles (results screen). */
-export function Countdown({ className = "", variant = "card" }: { className?: string; variant?: "card" | "tiles" }) {
+export function Countdown({ className = "", variant = "card" }: { className?: string; variant?: "card" | "tiles" | "stacked" }) {
   const router = useRouter();
   const refreshed = useRef(false);
   const routerRef = useRef(router);
@@ -39,8 +39,30 @@ export function Countdown({ className = "", variant = "card" }: { className?: st
 
   // Before the clock starts, show a placeholder so the card doesn't jump.
   const time = left === null ? "--:--:--" : formatCountdown(left);
+  const digits = time.replace(/:/g, "").split("");
+  const timer = (
+    <p className="countdown-time flex shrink-0 items-center gap-0.5 tabular-nums lg:gap-1" role="timer" aria-label={time}>
+      {digits.map((d, i) => (
+        <span key={i} className="flex items-center gap-0.5 lg:gap-1" aria-hidden="true">
+          {i > 0 && i % 2 === 0 && <span className="text-sm font-bold text-indigo-600/40 lg:px-0.5 lg:text-xl">:</span>}
+          <span className="grid h-7 w-5 place-items-center rounded-md bg-ink text-sm font-bold text-white shadow-[inset_0_-6px_10px_-6px_rgb(0_0_0/0.5)] lg:h-10 lg:w-8 lg:rounded-lg lg:text-xl">
+            {d}
+          </span>
+        </span>
+      ))}
+    </p>
+  );
+  // Title, clock and note under each other, with no card of its own (start screen, inside the score card).
+  if (variant === "stacked") {
+    return (
+      <section aria-label={strings.countdownTitle} className={`flex flex-col items-center gap-2 ${className}`}>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">{strings.countdownTitle}</p>
+        {timer}
+        <p className="text-pretty text-sm leading-snug text-mist-ink">{strings.countdownNote}</p>
+      </section>
+    );
+  }
   if (variant === "tiles") {
-    const digits = time.replace(/:/g, "").split("");
     return (
       <section aria-label={strings.countdownTitle}
         className={`flex items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2 shadow-soft lg:gap-4 lg:rounded-3xl lg:px-5 lg:py-3 ${className}`}>
@@ -50,16 +72,7 @@ export function Countdown({ className = "", variant = "card" }: { className?: st
           </p>
           <p className="mt-0.5 text-[11px] leading-tight text-mist-ink lg:text-xs">{strings.countdownNote}</p>
         </div>
-        <p className="countdown-time flex shrink-0 items-center gap-0.5 tabular-nums lg:gap-1" role="timer" aria-label={time}>
-          {digits.map((d, i) => (
-            <span key={i} className="flex items-center gap-0.5 lg:gap-1" aria-hidden="true">
-              {i > 0 && i % 2 === 0 && <span className="text-sm font-bold text-indigo-600/40 lg:px-0.5 lg:text-xl">:</span>}
-              <span className="grid h-7 w-5 place-items-center rounded-md bg-ink text-sm font-bold text-white shadow-[inset_0_-6px_10px_-6px_rgb(0_0_0/0.5)] lg:h-10 lg:w-8 lg:rounded-lg lg:text-xl">
-                {d}
-              </span>
-            </span>
-          ))}
-        </p>
+        {timer}
       </section>
     );
   }
