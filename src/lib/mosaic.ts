@@ -24,11 +24,11 @@ export type Layout = { cols: number; rows: number; car: { x: number; y: number; 
  */
 export const LAYOUTS: Record<Variant, Layout> = {
   tall: { cols: 28, rows: 61, car: { x: -155, y: -164, size: 1430 } },
-  wide: { cols: 48, rows: 27, car: { x: 510, y: -168, size: 900 } },
+  wide: { cols: 48, rows: 27, car: { x: 385, y: -298, size: 1150 } },
 };
 
 /** A point on the car's door, as a share of the car square: the zoom starts from the tile there. */
-export const START_POINT = { x: 0.32, y: 0.54 };
+export const START_POINT = { x: 0.32, y: 0.5 };
 
 export function startCell(v: Variant): { col: number; row: number } {
   const { car } = LAYOUTS[v];
