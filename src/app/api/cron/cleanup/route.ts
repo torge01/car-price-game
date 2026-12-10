@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { istanbulDate } from '@/lib/day';
-import { purgeOldPhotos, purgeStaleUploads } from '@/server/cleanup';
+import { purgeOldMosaics, purgeOldPhotos, purgeStaleUploads } from '@/server/cleanup';
 
 export const maxDuration = 60;
 
@@ -13,7 +13,8 @@ export async function GET(req: Request): Promise<Response> {
     const today = istanbulDate();
     const photos = await purgeOldPhotos(db, today);
     const uploads = await purgeStaleUploads(db, today);
-    return Response.json({ photos, uploads });
+    const mosaics = await purgeOldMosaics(db, today);
+    return Response.json({ photos, uploads, mosaics });
   } catch (e) {
     console.error('cleanup failed', e);
     return Response.json({ error: 'cleanup_failed' }, { status: 500 });

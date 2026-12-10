@@ -7,7 +7,7 @@ import { resetDb, testDb } from '../helpers/db';
 const db = testDb();
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => db }));
 
-const { purgeOldPhotos, purgeStaleUploads } = await import('@/server/cleanup');
+const { purgeOldMosaics, purgeOldPhotos, purgeStaleUploads } = await import('@/server/cleanup');
 const { GET } = await import('@/app/api/cron/cleanup/route');
 
 const TODAY = '2026-12-07';
@@ -101,6 +101,28 @@ describe('purgeStaleUploads', () => {
   });
 });
 
+describe('purgeOldMosaics', () => {
+  const put = async (path: string) => {
+    const { error } = await db.storage.from('photos').upload(path, Buffer.from('RIFF'), { contentType: 'image/webp', upsert: true });
+    if (error) throw error;
+  };
+  const has = async (path: string) => {
+    const i = path.lastIndexOf('/');
+    const { data } = await db.storage.from('photos').list(path.slice(0, i), { limit: 1000 });
+    return (data ?? []).some((e) => e.name === path.slice(i + 1));
+  };
+
+  it('day images go once their day is over (kept a day longer), tile sheets after 30 days', async () => {
+    const keep = [`mosaic/${addDays(TODAY, -1)}/a-tall.webp`, `mosaic/${TODAY}/a-tall.webp`, `mosaic/tiles/${addDays(TODAY, -30)}.webp`];
+    const gone = [`mosaic/${addDays(TODAY, -2)}/a-tall.webp`, `mosaic/${addDays(TODAY, -2)}/a-wide.webp`, `mosaic/tiles/${addDays(TODAY, -31)}.webp`];
+    for (const p of [...keep, ...gone]) await put(p);
+    expect(await purgeOldMosaics(db, TODAY)).toBe(3);
+    for (const p of keep) expect(await has(p)).toBe(true);
+    for (const p of gone) expect(await has(p)).toBe(false);
+    await db.storage.from('photos').remove(keep);
+  });
+});
+
 describe('GET /api/cron/cleanup', () => {
   const get = (auth?: string) =>
     GET(new Request('http://localhost/api/cron/cleanup', { headers: auth === undefined ? {} : { authorization: auth } }));
@@ -131,8 +153,9 @@ describe('GET /api/cron/cleanup', () => {
 
     const res = await get(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { photos: number; uploads: number };
+    const body = (await res.json()) as { photos: number; uploads: number; mosaics: number };
     expect(typeof body.photos).toBe('number');
+    expect(typeof body.mosaics).toBe('number');
     expect(body.uploads).toBeGreaterThanOrEqual(1);
     expect(await exists('uploads', old)).toBe(false);
   });

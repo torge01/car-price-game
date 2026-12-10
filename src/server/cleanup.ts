@@ -35,6 +35,37 @@ export async function purgeOldPhotos(db: Db, today: string): Promise<number> {
 }
 
 /**
+ * Deletes start-screen mosaic files (src/server/mosaic/): a day's images once the day is over (kept one day longer,
+ * so a late-night player still sees them), and a day's tile sheet 30 days after the day, like the photos it holds.
+ * Returns the number of files deleted.
+ */
+export async function purgeOldMosaics(db: Db, today: string): Promise<number> {
+  const dayCutoff = addDays(today, -1);
+  const tileCutoff = addDays(today, -PHOTO_RETENTION_DAYS);
+  const doomed: string[] = [];
+  for (const e of await listAll(db, 'photos', 'mosaic')) {
+    if (e.id === null && DATE_FOLDER.test(e.name) && e.name < dayCutoff) {
+      for (const f of await listAll(db, 'photos', `mosaic/${e.name}`)) if (f.id !== null) doomed.push(`mosaic/${e.name}/${f.name}`);
+    }
+  }
+  for (const f of await listAll(db, 'photos', 'mosaic/tiles')) {
+    const date = f.name.replace(/\.webp$/, '');
+    if (f.id !== null && DATE_FOLDER.test(date) && date < tileCutoff) doomed.push(`mosaic/tiles/${f.name}`);
+  }
+  let deleted = 0;
+  for (let i = 0; i < doomed.length; i += PAGE) {
+    const batch = doomed.slice(i, i + PAGE);
+    const rm = await db.storage.from('photos').remove(batch);
+    if (rm.error) {
+      console.error('purgeOldMosaics: could not delete', batch.length, 'files', rm.error);
+      continue;
+    }
+    deleted += batch.length;
+  }
+  return deleted;
+}
+
+/**
  * Sweeps the private 'uploads' bucket:
  *  (a) originals still listed on approved/pulled cars (the delete at approve time failed);
  *  (b) files in date folders older than 7 days that no draft's source_paths references.
@@ -68,10 +99,10 @@ export async function purgeStaleUploads(db: Db, today: string): Promise<number> 
   for (const d of drafts ?? []) for (const p of asPaths(d.source_paths)) referenced.add(p);
 
   const cutoff = addDays(today, -UPLOAD_RETENTION_DAYS);
-  const root = await listAllUploads(db, '');
+  const root = await listAll(db, 'uploads', '');
   const oldFolders = root.filter((e) => e.id === null && DATE_FOLDER.test(e.name) && e.name < cutoff);
   for (const folder of oldFolders) {
-    const files = await listAllUploads(db, folder.name);
+    const files = await listAll(db, 'uploads', folder.name);
     const orphans = files.filter((f) => f.id !== null).map((f) => `${folder.name}/${f.name}`).filter((p) => !referenced.has(p));
     if (orphans.length === 0) continue;
     const rm = await db.storage.from('uploads').remove(orphans);
@@ -86,11 +117,11 @@ export async function purgeStaleUploads(db: Db, today: string): Promise<number> 
 
 type Entry = { name: string; id: string | null };
 
-/** Lists every entry under `folder` (or the bucket root for ''), following pages of PAGE. */
-async function listAllUploads(db: Db, folder: string): Promise<Entry[]> {
+/** Lists every entry of a bucket under `folder` (or the bucket root for ''), following pages of PAGE. */
+async function listAll(db: Db, bucket: string, folder: string): Promise<Entry[]> {
   const out: Entry[] = [];
   for (let offset = 0; ; offset += PAGE) {
-    const { data, error } = await db.storage.from('uploads').list(folder, { limit: PAGE, offset });
+    const { data, error } = await db.storage.from(bucket).list(folder, { limit: PAGE, offset });
     if (error) throw error;
     out.push(...(data ?? []));
     if (!data || data.length < PAGE) return out;
