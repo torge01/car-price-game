@@ -5,7 +5,10 @@ import type { DayResults } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { shareText } from "@/lib/share";
 
-export function ShareButton({ date, results }: { date: string; results: DayResults }) {
+const DEFAULT_CLASS =
+  "flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 active:bg-indigo-700 lg:text-lg";
+
+export function ShareButton({ date, results, className = DEFAULT_CLASS }: { date: string; results: DayResults; className?: string }) {
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
@@ -27,8 +30,12 @@ export function ShareButton({ date, results }: { date: string; results: DayResul
     <button
       type="button"
       onClick={share}
-      className="w-full rounded-xl bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 active:bg-indigo-700 lg:text-lg"
+      className={className}
     >
+      <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
+        strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+      </svg>
       {copied ? strings.copied : strings.paylas}
     </button>
   );

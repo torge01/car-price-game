@@ -29,3 +29,16 @@ describe("axis ticks", () => {
     expect(t[3].pos).toBe(1);
   });
 });
+
+import { guessOffset } from "@/components/game/results/AccuracyBar";
+
+describe("guessOffset", () => {
+  it("is 0 for an exact guess, negative when too low, positive when too high, capped at ±1", () => {
+    expect(guessOffset(1_000_000, 1_000_000)).toBe(0);
+    expect(guessOffset(500_000, 1_000_000)).toBeLessThan(0);
+    expect(guessOffset(2_000_000, 1_000_000)).toBeGreaterThan(0);
+    expect(guessOffset(2_000_000, 1_000_000)).toBeCloseTo(-guessOffset(500_000, 1_000_000));
+    expect(guessOffset(10_000_000, 1_000_000)).toBe(1);
+    expect(guessOffset(0, 1_000_000)).toBe(0);
+  });
+});

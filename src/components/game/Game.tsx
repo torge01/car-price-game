@@ -16,6 +16,8 @@ export function Game({ initial }: { initial: TodayState }) {
   const live = initial.status === "live" ? initial : null;
   const [reveals, setReveals] = useState<CarReveal[]>(live?.reveals ?? []);
   const [results, setResults] = useState<DayResults | null>(live?.results ?? null);
+  // Confetti only when the player finishes the day here, not when they come back to look at their results.
+  const [finishedBefore] = useState(() => live?.results != null);
   // The reveal currently on screen (set right after a guess, cleared by "next").
   const [showing, setShowing] = useState<CarReveal | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export function Game({ initial }: { initial: TodayState }) {
     body = (
       <>
         <TopBar label={formatTurkishDate(live.date)} done={total} total={0} />
-        <ResultsView date={live.date} results={shownResults} />
+        <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} />
       </>
     );
   } else if (current) {

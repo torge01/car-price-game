@@ -27,3 +27,54 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Results screen (Chat 8, from the owner's v0 design): soft page, white cards, ink text, a few entrance animations. */
+@theme inline {
+  --color-page: #f4f5fb;
+  --color-ink: #1e1b4b;
+  --color-mist: #eceefb;
+  --color-mist-ink: #5f5c8a;
+  --color-line: #e4e6f4;
+}
+
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px rgb(30 27 75 / 0.04),
+    0 10px 30px -12px rgb(30 27 75 / 0.16);
+}
+
+@keyframes fx-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes fx-pin {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-draw {
+  from { clip-path: inset(-10% 100% -10% 0); }
+  to { clip-path: inset(-10% 0 -10% 0); }
+}
+
+@utility fx-rise {
+  animation: fx-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+@utility fx-pop {
+  animation: fx-pop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) 1.2s both;
+}
+@utility fx-pin {
+  animation: fx-pin 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) 0.9s both;
+}
+@utility fx-draw {
+  animation: fx-draw 1.2s ease-out 0.3s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-rise, .fx-pop, .fx-pin, .fx-draw { animation: none !important; }
+}

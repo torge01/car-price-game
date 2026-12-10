@@ -120,11 +120,11 @@ describe("Game", () => {
       vi.setSystemTime(new Date("2026-12-07T20:59:58Z")); // 23:59:58 in Istanbul
       const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
       render(<Game initial={live({ reveals: all, results })} />);
-      expect(screen.getByText(/00:00:02/)).toBeTruthy();
+      expect(screen.getByRole("timer", { name: "00:00:02" })).toBeTruthy();
       expect(refresh).not.toHaveBeenCalled();
       act(() => { vi.advanceTimersByTime(3000); });
       expect(refresh).toHaveBeenCalledTimes(1);
-      expect(screen.getByText(/00:00:00/)).toBeTruthy();
+      expect(screen.getByRole("timer", { name: "00:00:00" })).toBeTruthy();
       act(() => { vi.advanceTimersByTime(10_000); });
       expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
@@ -176,17 +176,35 @@ describe("Game", () => {
     await screen.findByText(strings.priceLabel);
     expect(captions(strings.bandCaptionCar)).toHaveLength(0);
   });
-  it('results, quiet day: band drawn, no hill', () => {
+  it('results, quiet day: your pin, but no hill and no caption', () => {
     const quiet = { ...results, players: 5, histogram: { ...results.histogram, bins: new Array(40).fill(0), youPos: 0.3 } };
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: quiet })} />);
     expect(document.querySelector('path.hill')).toBeNull();
-    expect(document.querySelector('.band')).toBeTruthy();
-    expect(captions(strings.bandCaptionDay)).toHaveLength(1);
+    expect(document.querySelector('.you')).toBeTruthy();
+    expect(captions(strings.bandCaptionDay)).toHaveLength(0);
   });
   it('results, best score: no caption', () => {
     const best = { ...results, players: 5, histogram: { ...results.histogram, bins: new Array(40).fill(0), youPos: 0 } };
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: best })} />);
     expect(captions(strings.bandCaptionDay)).toHaveLength(0);
+  });
+  it('results, a full day: hill, shaded band and its caption', () => {
+    const busy = { ...results, players: 40, histogram: { bins: [0, 3, 8, 12, 6, 2, 1, 0, 0, 0], youPos: 0.4 } };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: busy })} />);
+    expect(document.querySelector('path.hill')).toBeTruthy();
+    expect(document.querySelector('path.band')).toBeTruthy();
+    expect(captions(strings.bandCaptionDay)).toHaveLength(1);
+    expect(screen.getByRole('img', { name: /40 oyuncunun skor dağılımı/ })).toBeTruthy();
+  });
+  it('results: one accuracy bar per car, the best car picked out in yellow', () => {
+    const r = { ...results, perCar: [
+      { position: 1, title: 'A', multiplier: 1.5, guess: 1_500_000, price: 1_000_000 },
+      { position: 2, title: 'B', multiplier: 1.1, guess: 900_000, price: 990_000 },
+    ] };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: r })} />);
+    expect(document.querySelectorAll('.accuracy-bar')).toHaveLength(2);
+    expect(screen.getByText('×1,10').className).toMatch(/yellow/);
+    expect(screen.getByText('×1,50').className).not.toMatch(/yellow/);
   });
   it('results: rank, per-car misses, Ana sayfa link home', () => {
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
@@ -197,7 +215,7 @@ describe("Game", () => {
   it('results, only player: no chart and no rank', () => {
     const solo = { ...results, rank: null, players: 1 };
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: solo })} />);
-    expect(document.querySelector('svg')).toBeNull();
+    expect(document.querySelector('figure')).toBeNull();
     expect(screen.queryByText(/kişiden/)).toBeNull();
   });
   it('the game name in the top bar links home', () => {

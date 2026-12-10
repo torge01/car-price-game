@@ -11,7 +11,8 @@ function formatCountdown(ms: number): string {
   return `${p(Math.floor(total / 3600))}:${p(Math.floor((total % 3600) / 60))}:${p(total % 60)}`;
 }
 
-export function Countdown({ className = "" }: { className?: string }) {
+/** "card": big centred card (start screen). "tiles": one row with the time in dark digit tiles (results screen). */
+export function Countdown({ className = "", variant = "card" }: { className?: string; variant?: "card" | "tiles" }) {
   const router = useRouter();
   const refreshed = useRef(false);
   const routerRef = useRef(router);
@@ -38,6 +39,30 @@ export function Countdown({ className = "" }: { className?: string }) {
 
   // Before the clock starts, show a placeholder so the card doesn't jump.
   const time = left === null ? "--:--:--" : formatCountdown(left);
+  if (variant === "tiles") {
+    const digits = time.replace(/:/g, "").split("");
+    return (
+      <section aria-label={strings.countdownTitle}
+        className={`flex items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2 shadow-soft lg:gap-4 lg:rounded-3xl lg:px-5 lg:py-3 ${className}`}>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] text-indigo-600 lg:text-[11px] lg:tracking-[0.18em]">
+            {strings.countdownTitle}
+          </p>
+          <p className="mt-0.5 text-[11px] leading-tight text-mist-ink lg:text-xs">{strings.countdownNote}</p>
+        </div>
+        <p className="countdown-time flex shrink-0 items-center gap-0.5 tabular-nums lg:gap-1" role="timer" aria-label={time}>
+          {digits.map((d, i) => (
+            <span key={i} className="flex items-center gap-0.5 lg:gap-1" aria-hidden="true">
+              {i > 0 && i % 2 === 0 && <span className="text-sm font-bold text-indigo-600/40 lg:px-0.5 lg:text-xl">:</span>}
+              <span className="grid h-7 w-5 place-items-center rounded-md bg-ink text-sm font-bold text-white shadow-[inset_0_-6px_10px_-6px_rgb(0_0_0/0.5)] lg:h-10 lg:w-8 lg:rounded-lg lg:text-xl">
+                {d}
+              </span>
+            </span>
+          ))}
+        </p>
+      </section>
+    );
+  }
   return (
     <section
       aria-label={strings.countdownTitle}
