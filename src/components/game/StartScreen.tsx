@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { TodayState } from "@/lib/types";
 import { strings } from "@/lib/strings";
@@ -9,20 +10,22 @@ import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
 import { CarMosaic } from "./start/CarMosaic";
 
-// Texts and buttons from the owner's v0 design (Chat 11), on a card over a full-screen photomosaic: today's listing
-// photos forming one big car.
+// Texts and buttons from the owner's v0 design (Chat 11), on a card over a full-screen photomosaic of a car made of
+// listing photos (made once a day on the server, see src/server/mosaic/).
 const pill =
   "flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/30 sm:text-base";
 const primary = `${pill} bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-700`;
 const secondary = `${pill} bg-white text-ink shadow-soft hover:bg-mist`;
 
-/** Up to two photos per car (their first ones), so the mosaic has variety without loading every photo. */
-function mosaicPhotos(state: TodayState): string[] {
-  if (state.status !== "live") return [];
-  return [0, 1].flatMap((n) => state.cars.map((c) => c.photos[n])).filter((p): p is string => Boolean(p));
-}
+/** If the background never reports back, the card shows anyway after this long. */
+const CARD_FALLBACK_MS = 5000;
 
 export function StartScreen({ state }: { state: TodayState }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShown(true), CARD_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, []);
   let subtitle: string;
   let body: React.ReactNode = null;
 
@@ -85,11 +88,10 @@ export function StartScreen({ state }: { state: TodayState }) {
 
   return (
     <div className="relative min-h-dvh bg-ink text-ink">
-      <CarMosaic photos={mosaicPhotos(state)} />
+      <CarMosaic mosaic={state.status === "live" ? state.mosaic : null} date={state.date} onDone={() => setShown(true)} />
       {/* The card arrives as the zoom-out ends; the top part of the screen stays free for the car. */}
       <div className="relative mx-auto flex min-h-dvh max-w-md flex-col justify-end px-4 pb-4 pt-[42dvh] sm:pb-8">
-        <section className="fx-rise flex flex-col items-center gap-4 rounded-3xl bg-white/90 p-5 text-center shadow-2xl backdrop-blur-md"
-          style={{ "--delay": "2800ms" } as React.CSSProperties}>
+        <section className={`${shown ? "fx-rise" : "opacity-0"} flex flex-col items-center gap-4 rounded-3xl bg-white/90 p-5 text-center shadow-2xl backdrop-blur-md`}>
           <header className="flex flex-col items-center gap-1">
             <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">{strings.appName}</h1>
             <p className="text-mist-ink">{subtitle}</p>

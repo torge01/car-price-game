@@ -9,7 +9,13 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...p }: any) => <a hre
 import { StartScreen } from "@/components/game/StartScreen";
 import { cars, reveal, results, live } from "../helpers/gameFixtures";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const card = () => screen.getByRole("heading", { level: 1 }).closest("section")!;
+const mosaic = { base: "https://x/photos/mosaic/2026-12-07/abc", start: "https://x/photos/car1.webp" };
 
 describe("StartScreen", () => {
   it("not played: Başla links to the game", () => {
@@ -40,5 +46,20 @@ describe("StartScreen", () => {
     render(<StartScreen state={{ status: "not_live", date: "2026-12-07" }} />);
     expect(screen.getByText(strings.yakinda)).toBeTruthy();
     expect(screen.queryByRole("link", { name: strings.basla })).toBeNull();
+  });
+
+  it("no mosaic for today: the card shows right away", () => {
+    render(<StartScreen state={live()} />);
+    expect(card().className).not.toContain("opacity-0");
+  });
+  it("first visit of the day: the card waits for the zoom, and the day is remembered", () => {
+    render(<StartScreen state={live({ mosaic })} />);
+    expect(card().className).toContain("opacity-0");
+    expect(localStorage.getItem("mosaic-seen")).toBe("2026-12-07");
+  });
+  it("returning the same day: no zoom, the card shows right away", () => {
+    localStorage.setItem("mosaic-seen", "2026-12-07");
+    render(<StartScreen state={live({ mosaic })} />);
+    expect(card().className).not.toContain("opacity-0");
   });
 });

@@ -1,22 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState } from "react";
-import { DOOR, assignPhotos, carBox, drawScene, luminance, tileColors } from "@/lib/mosaic";
+import type { DayMosaic } from "@/lib/types";
+import { BG, LAYOUTS, NEAR_SPAN, NEAR_TILE, TILE, nearWindow, startCell, variantFor, type Variant } from "@/lib/mosaic";
 
-/** How strongly each photo is tinted toward the big picture's colour at its spot. */
-const TINT = 0.58;
-const MAX_PHOTOS = 12;
-const LOAD_TIMEOUT_MS = 1500;
-/** The first car photo is shown on its own for this long, then the view pulls back over ZOOM_MS. */
-const HOLD_MS = 700;
-const ZOOM_MS = 2600;
+/** The first car photo is shown on its own for HOLD_MS, then the view pulls back over ZOOM_MS. */
+const HOLD_MS = 600;
+const ZOOM_MS = 2400;
+/** The text card starts rising this far into the zoom. */
+const DONE_AT = 0.85;
+const LOAD_TIMEOUT_MS = 2500;
+const SEEN_KEY = "mosaic-seen";
+const CAR_PICTURE = "/mosaic/car.webp";
 
-type Loaded = { img: HTMLImageElement; lum: number | null };
-
-function load(src: string, cors: boolean): Promise<HTMLImageElement> {
+function load(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    if (cors) img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => resolve(img);
     img.onerror = reject;
@@ -24,128 +23,65 @@ function load(src: string, cors: boolean): Promise<HTMLImageElement> {
   });
 }
 
-/** Loads a photo and measures its brightness. If the host doesn't allow measuring, it's still used, unmeasured. */
-async function loadPhoto(src: string): Promise<Loaded | null> {
+/** Resolves with the images, or null if any fails or they take longer than LOAD_TIMEOUT_MS. */
+function loadAll(srcs: string[]): Promise<HTMLImageElement[] | null> {
+  return Promise.race([
+    Promise.all(srcs.map(load)).catch(() => null),
+    new Promise<null>((r) => setTimeout(() => r(null), LOAD_TIMEOUT_MS)),
+  ]);
+}
+
+/** True the first time this device opens today's game (and remembers it); false if storage is unavailable. */
+function firstVisitToday(date: string): boolean {
   try {
-    const img = await load(src, true);
-    try {
-      const c = document.createElement("canvas");
-      c.width = c.height = 8;
-      const ctx = c.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return { img, lum: null };
-      ctx.drawImage(img, 0, 0, 8, 8);
-      const [avg] = tileColors(ctx.getImageData(0, 0, 8, 8).data, 1, 1, 8);
-      return { img, lum: luminance(avg) };
-    } catch {
-      return { img, lum: null };
-    }
+    if (localStorage.getItem(SEEN_KEY) === date) return false;
+    localStorage.setItem(SEEN_KEY, date);
+    return true;
   } catch {
-    try {
-      return { img: await load(src, false), lum: null };
-    } catch {
-      return null;
-    }
+    return false;
   }
-}
-
-/** Waits for the photos, but never longer than LOAD_TIMEOUT_MS: whatever has loaded by then is used. */
-async function loadPhotos(srcs: string[]): Promise<Loaded[]> {
-  const got: (Loaded | null)[] = srcs.map(() => null);
-  const all = Promise.all(srcs.map((s, i) => loadPhoto(s).then((p) => { got[i] = p; })));
-  await Promise.race([all, new Promise((r) => setTimeout(r, LOAD_TIMEOUT_MS))]);
-  return got.filter((p): p is Loaded => p !== null);
-}
-
-function seedOf(srcs: string[]): number {
-  let h = 2166136261;
-  for (const ch of srcs.join("|")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
-
-/** Draws a photo's middle square into a square on the canvas. */
-function drawPhoto(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number) {
-  const { naturalWidth: w, naturalHeight: h } = img;
-  const side = Math.min(w, h);
-  ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, x, y, size, size);
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
+type Images = { full: HTMLImageElement; near: HTMLImageElement | null; start: HTMLImageElement | null } | { car: HTMLImageElement };
+
 /**
- * Lays the mosaic out for a cssW×cssH screen and returns a function that draws it at zoom progress p (0 = the
- * door tile's photo fills the screen, 1 = the whole car). Zoomed in, tiles are drawn straight from the full photos,
- * so the first photo is sharp; once tiles are small, a pre-drawn copy of the finished mosaic is scaled instead.
+ * Sizes the canvas to the screen and returns a function drawing the picture at zoom progress p: 0 = the start
+ * cell's photo fills the screen, 1 = the whole picture, cover-fitted and anchored at the top.
  */
-function layout(canvas: HTMLCanvasElement, photos: Loaded[], seed: number, cssW: number, cssH: number) {
+function setup(canvas: HTMLCanvasElement, images: Images) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = Math.round(cssW * dpr);
-  const H = Math.round(cssH * dpr);
+  const W = Math.round(canvas.clientWidth * dpr);
+  const H = Math.round(canvas.clientHeight * dpr);
   canvas.width = W;
   canvas.height = H;
+  const v: Variant = variantFor(W, H);
+  const { cols, rows, car } = LAYOUTS[v];
+  const IW = cols * TILE;
+  const IH = rows * TILE;
+  const s = Math.max(W / IW, H / IH);
+  const ox = (W - IW * s) / 2;
+  ctx.imageSmoothingQuality = "high";
 
-  // Grid: square tiles about 1/28 of the short side; the grid is centred and may run past the edges.
-  const tile = Math.min(22, Math.max(12, Math.min(cssW, cssH) / 28)) * dpr;
-  const cols = Math.ceil(W / tile);
-  const rows = Math.ceil(H / tile);
-  const offX = (cols * tile - W) / 2;
-  const offY = (rows * tile - H) / 2;
+  if ("car" in images) {
+    // No mosaic today (or it didn't load): the car picture alone, where the mosaic would show it.
+    return () => {
+      ctx.fillStyle = BG;
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(images.car, ox + car.x * s, car.y * s, car.size * s, car.size * s);
+    };
+  }
 
-  // The big picture, sampled once per tile.
-  const S = 6;
-  const board = document.createElement("canvas");
-  board.width = cols * S;
-  board.height = rows * S;
-  const bctx = board.getContext("2d", { willReadFrequently: true });
-  if (!bctx) return null;
-  drawScene(bctx, board.width, board.height);
-  const colors = tileColors(bctx.getImageData(0, 0, board.width, board.height).data, cols, rows, S);
-  const pick = assignPhotos(colors.map(luminance), photos.map((p) => p.lum), seed);
-
-  // The zoom starts from the tile on the car's door, showing the first photo (the first car's), untinted.
-  const box = carBox(board.width, board.height);
-  const sc = Math.min(cols - 1, Math.floor((box.x + (DOOR.x / 360) * box.w) / S));
-  const sr = Math.min(rows - 1, Math.floor((box.y + (DOOR.y / 240) * box.h) / S));
-  if (photos.length > 0) pick[sr * cols + sc] = 0;
-  const fill = colors.map((c) => c.map(Math.round).join(","));
-
-  // Pre-drawn finished mosaic, P pixels per tile (kept under ~8 million pixels).
-  const P = Math.max(16, Math.min(64, Math.floor(Math.sqrt(8e6 / (cols * rows)))));
-  const pre = document.createElement("canvas");
-  pre.width = cols * P;
-  pre.height = rows * P;
-  const pctx = pre.getContext("2d");
-  if (!pctx) return null;
-  const drawTiles = (c: CanvasRenderingContext2D, size: number, at: (col: number, row: number) => [number, number],
-    range: [number, number, number, number], tint: number) => {
-    const gap = Math.max(1, size / 48);
-    const [c0, c1, r0, r1] = range;
-    for (let row = r0; row <= r1; row++) {
-      for (let col = c0; col <= c1; col++) {
-        const i = row * cols + col;
-        const [x, y] = at(col, row);
-        const photo = photos[pick[i]];
-        if (photo) drawPhoto(c, photo.img, x + gap / 2, y + gap / 2, size - gap);
-        const a = photo ? tint : 1;
-        if (a > 0) {
-          c.fillStyle = `rgba(${fill[i]},${a})`;
-          c.fillRect(x + gap / 2, y + gap / 2, size - gap, size - gap);
-        }
-      }
-    }
-  };
-  pctx.fillStyle = "#1e1b4b";
-  pctx.fillRect(0, 0, pre.width, pre.height);
-  drawTiles(pctx, P, (c, r) => [c * P, r * P], [0, cols - 1, 0, rows - 1], TINT);
-
-  const T0 = Math.max(W, H); // the door tile covers the screen
-  const T1 = tile; // the whole grid fits the screen
-  const SWITCH = 2 * P; // below this tile size, scale the pre-drawn copy
-  // Door tile centre: screen centre at the start, its own place in the grid at the end.
-  const endX = (sc + 0.5) * tile - offX;
-  const endY = (sr + 0.5) * tile - offY;
+  const { col: sc, row: sr } = startCell(v);
+  const { col0, row0 } = nearWindow(v);
+  const T0 = Math.max(W, H); // the start cell covers the screen
+  const T1 = TILE * s; // the whole picture fits
+  const endX = ox + (sc + 0.5) * T1;
+  const endY = (sr + 0.5) * T1;
 
   return (p: number) => {
     const e = ease(clamp01(p));
@@ -153,70 +89,108 @@ function layout(canvas: HTMLCanvasElement, photos: Loaded[], seed: number, cssW:
     const f = (1 / T - 1 / T0) / (1 / T1 - 1 / T0);
     const cx = W / 2 + (endX - W / 2) * f;
     const cy = H / 2 + (endY - H / 2) * f;
-    ctx.fillStyle = "#1e1b4b";
+    const k = T / TILE; // screen pixels per image pixel
+    const x0 = cx - (sc + 0.5) * T;
+    const y0 = cy - (sr + 0.5) * T;
+    ctx.fillStyle = BG;
     ctx.fillRect(0, 0, W, H);
-    if (T > SWITCH) {
-      // Zoomed in: only the few visible tiles, straight from the photos. The tint fades in on the way out.
-      const tint = TINT * clamp01(Math.log(T0 / T) / Math.log(T0 / SWITCH));
-      const at = (col: number, row: number): [number, number] => [cx + (col - sc - 0.5) * T, cy + (row - sr - 0.5) * T];
-      const c0 = Math.max(0, Math.floor(sc + (0 - cx) / T));
-      const c1 = Math.min(cols - 1, Math.ceil(sc + (W - cx) / T));
-      const r0 = Math.max(0, Math.floor(sr + (0 - cy) / T));
-      const r1 = Math.min(rows - 1, Math.ceil(sr + (H - cy) / T));
-      drawTiles(ctx, T, at, [c0, c1, r0, r1], tint);
-    } else {
-      const k = T / P;
-      ctx.drawImage(pre, (sc + 0.5) * P - cx / k, (sr + 0.5) * P - cy / k, W / k, H / k, 0, 0, W, H);
+    ctx.drawImage(images.full, x0, y0, IW * k, IH * k);
+    if (images.near && T > T1 * 1.05) ctx.drawImage(images.near, x0 + col0 * T, y0 + row0 * T, NEAR_SPAN * T, NEAR_SPAN * T);
+    // The sharp listing photo on the start cell, fading into its mosaic tile as the view pulls back.
+    const a = clamp01(Math.log(T / NEAR_TILE) / Math.log(T0 / NEAR_TILE));
+    if (images.start && a > 0) {
+      const { naturalWidth: w, naturalHeight: h } = images.start;
+      const side = Math.min(w, h);
+      ctx.globalAlpha = a;
+      ctx.drawImage(images.start, (w - side) / 2, (h - side) / 2, side, side, x0 + sc * T, y0 + sr * T, T, T);
+      ctx.globalAlpha = 1;
     }
   };
 }
 
 /**
- * The start screen's background: today's listing photos as small tiles that together form one big car. It opens
- * on a single car photo filling the screen and pulls back until the whole car shows (straight to the car when the
- * player prefers reduced motion).
+ * The start screen's background: the day's photomosaic, made once on the server. On the first visit of the day it
+ * opens on one sharp listing photo and pulls back until the whole car shows; later visits, reduced motion and a
+ * missing mosaic show the finished picture at once. Calls `onDone` when the text card may appear.
  */
-export function CarMosaic({ photos }: { photos: string[] }) {
+export function CarMosaic({ mosaic, date, onDone }: { mosaic: DayMosaic | null; date: string; onDone: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const key = photos.slice(0, MAX_PHOTOS).join("|");
+  const done = useRef(onDone);
+  // Decided once per screen (development runs effects twice, which would otherwise mark the day seen first).
+  const firstVisit = useRef<boolean | null>(null);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  const base = mosaic?.base ?? "";
+  const start = mosaic?.start ?? "";
 
   useEffect(() => {
     let cancelled = false;
     let raf = 0;
-    let loaded: Loaded[] = [];
-    let size = { w: 0, h: 0 };
     let animating = false;
-    const srcs = key ? key.split("|") : [];
+    let draw: ((p: number) => void) | null = null;
+    let images: Images | null = null;
+    let size = { w: 0, h: 0 };
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    firstVisit.current ??= firstVisitToday(date);
+    const animate = Boolean(base) && firstVisit.current && !reduce;
+    if (!animate) done.current();
 
     const redraw = () => {
       const el = canvas.current;
-      if (!el || animating) return;
-      const w = el.clientWidth;
-      const h = el.clientHeight;
+      if (!el || !images || animating) return;
+      const w = el.clientWidth, h = el.clientHeight;
       // Small height changes (the phone's address bar hiding) just stretch the picture a little.
       if (w === size.w && Math.abs(h - size.h) < size.h * 0.15) return;
       size = { w, h };
-      layout(el, loaded, seedOf(srcs), w, h)?.(1);
+      draw = setup(el, images);
+      draw?.(1);
     };
 
     (async () => {
-      loaded = await loadPhotos(srcs);
       const el = canvas.current;
-      if (cancelled || !el) return;
+      if (!el) return;
+      const v = variantFor(el.clientWidth, el.clientHeight);
+      let got: HTMLImageElement[] | null = null;
+      if (base) {
+        got = await loadAll(animate ? [`${base}-${v}.webp`, `${base}-${v}-near.webp`, start] : [`${base}-${v}.webp`]);
+      }
+      if (cancelled) return;
+      if (got) images = { full: got[0], near: got[1] ?? null, start: got[2] ?? null };
+      else {
+        const car = await loadAll([CAR_PICTURE]);
+        if (cancelled) return;
+        if (car) images = { car: car[0] };
+      }
+      if (!images) {
+        done.current();
+        return;
+      }
       size = { w: el.clientWidth, h: el.clientHeight };
-      const draw = layout(el, loaded, seedOf(srcs), size.w, size.h);
-      if (!draw) return;
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || loaded.length === 0;
-      draw(still ? 1 : 0);
+      draw = setup(el, images);
+      if (!draw) {
+        done.current();
+        return;
+      }
+      const zoom = animate && got !== null;
+      draw(zoom ? 0 : 1);
       setReady(true);
-      if (still) return;
+      if (!zoom) {
+        done.current();
+        return;
+      }
       animating = true;
-      const start = performance.now() + HOLD_MS;
+      let told = false;
+      const t0 = performance.now() + HOLD_MS;
       const frame = (now: number) => {
         if (cancelled) return;
-        const p = (now - start) / ZOOM_MS;
-        draw(p);
+        const p = (now - t0) / ZOOM_MS;
+        draw?.(p);
+        if (!told && p >= DONE_AT) {
+          told = true;
+          done.current();
+        }
         if (p < 1) raf = requestAnimationFrame(frame);
         else animating = false;
       };
@@ -235,7 +209,7 @@ export function CarMosaic({ photos }: { photos: string[] }) {
       clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
-  }, [key]);
+  }, [base, start, date]);
 
   return (
     <canvas ref={canvas} aria-hidden="true"
