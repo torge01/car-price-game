@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-/** Counts from `from` up to `target` with an ease-out; jumps straight there when the player prefers reduced motion. */
-export function useCountUp(target: number, duration = 1800, from = 1) {
+/**
+ * Counts from `from` to `target` with an ease-out, starting after `delay` ms; jumps straight there when the player prefers
+ * reduced motion.
+ */
+export function useCountUp(target: number, duration = 1800, from = 1, delay = 0) {
   const [value, setValue] = useState(from);
 
   useEffect(() => {
@@ -13,16 +16,16 @@ export function useCountUp(target: number, duration = 1800, from = 1) {
       typeof requestAnimationFrame === "function" ? requestAnimationFrame(cb) : window.setTimeout(() => cb(performance.now()), 16);
     const cancel = (id: number) => (typeof cancelAnimationFrame === "function" ? cancelAnimationFrame(id) : window.clearTimeout(id));
     let id = 0;
-    const start = performance.now();
+    const start = performance.now() + delay;
     const tick = (now: number) => {
-      const progress = instant ? 1 : Math.min((now - start) / duration, 1);
+      const progress = instant ? 1 : Math.min(Math.max((now - start) / duration, 0), 1);
       const eased = 1 - Math.pow(1 - progress, 4);
       setValue(from + (target - from) * eased);
       if (progress < 1) id = nextFrame(tick);
     };
     id = nextFrame(tick);
     return () => cancel(id);
-  }, [target, duration, from]);
+  }, [target, duration, from, delay]);
 
   return value;
 }

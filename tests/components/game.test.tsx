@@ -164,7 +164,7 @@ describe("Game", () => {
     guess('800000');
     await screen.findByText(strings.priceLabel);
     expect(document.querySelector('path.hill')).toBeNull();
-    expect(document.querySelectorAll('circle.dot')).toHaveLength(3);
+    expect(document.querySelectorAll('.dot')).toHaveLength(3);
     expect(document.querySelector('.band')).toBeTruthy();
     expect(captions(strings.bandCaptionCar)).toHaveLength(1);
   });
