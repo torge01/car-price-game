@@ -1,6 +1,7 @@
 import type { CarReveal } from "@/lib/types";
 import { strings } from "@/lib/strings";
-import { formatMiss, formatMultiplier, formatTL } from "@/lib/format";
+import { formatMiss, formatMultiplier, formatShortTL, formatTL } from "@/lib/format";
+import { guessAxisTicks } from "@/lib/axis";
 import { HILL_MIN_GUESSES, closerBand } from "@/lib/hill";
 import { HillChart } from "./HillChart";
 import { RankLine } from "./RankLine";
@@ -34,10 +35,13 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
             bins={total >= HILL_MIN_GUESSES ? histogram.bins : null}
             dots={histogram.dots}
             youPos={youPos}
+            youLabel={`${strings.sen} · ${formatShortTL(guess)}`}
             answerPos={0.5}
             band={closerBand(youPos)}
-            leftLabel={strings.cheap}
-            rightLabel={strings.expensive}
+            ticks={guessAxisTicks(price)}
+            best="center"
+            leftHint={strings.cheap}
+            rightHint={strings.expensive}
             caption={strings.bandCaptionCar}
             ariaLabel={strings.bandCaptionCar}
           />

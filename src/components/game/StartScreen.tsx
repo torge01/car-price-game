@@ -37,6 +37,7 @@ export function StartScreen({ state }: { state: TodayState }) {
           {results.rank !== null && (
             <RankLine n={results.players.toLocaleString("tr-TR")} rank={results.rank} className="text-base lg:text-xl" />
           )}
+          <Countdown className="mt-3 lg:w-96" />
           <div className="mt-3 flex w-full flex-col gap-3 lg:w-72">
             <ShareButton date={state.date} results={results} />
             <Link
@@ -46,7 +47,6 @@ export function StartScreen({ state }: { state: TodayState }) {
               {strings.sonuclariGor}
             </Link>
           </div>
-          <Countdown />
         </>
       );
     } else if (done > 0) {

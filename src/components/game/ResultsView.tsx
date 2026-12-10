@@ -3,7 +3,7 @@ import type { DayResults } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { formatMiss, formatMultiplier } from "@/lib/format";
 import { HILL_MIN_GUESSES } from "@/lib/hill";
-import { SCORE_AXIS_MAX } from "@/lib/histogram";
+import { scoreAxisTicks } from "@/lib/axis";
 import { HillChart } from "./HillChart";
 import { RankLine } from "./RankLine";
 import { ShareButton } from "./ShareButton";
@@ -18,16 +18,19 @@ export function ResultsView({ date, results }: { date: string; results: DayResul
         <div className="my-1 text-4xl font-extrabold text-indigo-600 lg:text-6xl">{formatMultiplier(results.score)}</div>
         {rank !== null && <RankLine n={players.toLocaleString("tr-TR")} rank={rank} className="text-base lg:text-xl" />}
       </div>
+      <Countdown className="mt-6" />
       {players > 1 && (
-        <div className="mt-6">
+        <div className="mt-8">
           <HillChart
             bins={players >= HILL_MIN_GUESSES ? histogram.bins : null}
             dots={null}
             youPos={histogram.youPos}
-            answerPos={undefined}
+            youLabel={`${strings.sen} ${formatMultiplier(results.score)}`}
             band={[0, histogram.youPos]}
-            leftLabel={strings.perfectLabel}
-            rightLabel={`×${SCORE_AXIS_MAX}+`}
+            ticks={scoreAxisTicks()}
+            best="left"
+            leftHint={strings.betterHint}
+            rightHint={strings.worseHint}
             caption={strings.bandCaptionDay}
             ariaLabel={strings.bandCaptionDay}
           />
@@ -55,7 +58,6 @@ export function ResultsView({ date, results }: { date: string; results: DayResul
           {strings.anaSayfa}
         </Link>
       </div>
-      <Countdown />
     </div>
   );
 }

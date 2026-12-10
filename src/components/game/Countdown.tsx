@@ -11,7 +11,7 @@ function formatCountdown(ms: number): string {
   return `${p(Math.floor(total / 3600))}:${p(Math.floor((total % 3600) / 60))}:${p(total % 60)}`;
 }
 
-export function Countdown() {
+export function Countdown({ className = "" }: { className?: string }) {
   const router = useRouter();
   const refreshed = useRef(false);
   const routerRef = useRef(router);
@@ -36,6 +36,18 @@ export function Countdown() {
     return () => clearInterval(id);
   }, []);
 
-  if (left === null) return null;
-  return <p className="mt-3 text-center text-sm text-slate-500">{strings.newCarsIn.replace("{t}", formatCountdown(left))}</p>;
+  // Before the clock starts, show a placeholder so the card doesn't jump.
+  const time = left === null ? "--:--:--" : formatCountdown(left);
+  return (
+    <section
+      aria-label={strings.countdownTitle}
+      className={`w-full rounded-2xl bg-indigo-50 px-5 py-4 text-center ring-1 ring-indigo-100 ${className}`}
+    >
+      <div className="text-xs font-bold uppercase tracking-wider text-indigo-500 lg:text-sm">{strings.countdownTitle}</div>
+      <div className="countdown-time my-1 font-mono text-4xl font-black tabular-nums tracking-tight text-indigo-900 lg:text-5xl" aria-live="off">
+        {time}
+      </div>
+      <div className="text-sm text-slate-600 lg:text-base">{strings.countdownNote}</div>
+    </section>
+  );
 }

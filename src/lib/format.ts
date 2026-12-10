@@ -84,3 +84,14 @@ export function formatMiss(guess: number, price: number): string {
   if (pct === 0) return strings.exactHit;
   return (guess < price ? strings.missLow : strings.missHigh).replace("{n}", String(pct));
 }
+
+/** Short price for chart labels: 845000 -> "845 bin", 1690000 -> "1,69 mn", 2000000 -> "2 mn". */
+export function formatShortTL(n: number): string {
+  if (!(n > 0) || !Number.isFinite(n)) return "0";
+  const r = Number(n.toPrecision(3));
+  const fmt = (v: number) => v.toLocaleString("tr-TR", { maximumSignificantDigits: 3 });
+  if (r >= 1e9) return `${fmt(r / 1e9)} mr`;
+  if (r >= 1e6) return `${fmt(r / 1e6)} mn`;
+  if (r >= 1e3) return `${fmt(r / 1e3)} bin`;
+  return fmt(r);
+}
