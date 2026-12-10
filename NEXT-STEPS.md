@@ -2,9 +2,9 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-11; Chat 10 live, Chat 11 mosaic on preview)
+## Where things stand (2026-12-11; Chat 11 live)
 
-- `main` is Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
+- `main` is Chat 11 (start-screen photomosaic as a poster, live 2026-12-11: 442 tests, lint, build and e2e green) on top of Chat 10 (curve always shown) and Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`; current screens (Chat 5 redesign): `docs/superpowers/specs/2026-12-09-redesign-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
@@ -63,7 +63,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
-## Chat 11 — Start-screen photomosaic: built, on preview, NOT live (2026-12-11)
+## Chat 11 — Start-screen photomosaic: DONE and live (2026-12-11)
 
 - Branch `chat11-mosaic-start`. Design: `docs/superpowers/specs/2026-12-11-start-mosaic-design.md`; plan: `docs/superpowers/plans/2026-12-11-start-mosaic.md`.
 - Big picture: the owner's AI-made yellow retro coupe (made-up design; a first try was a real Chevrolet Camaro with logos and was rejected). Prepared once by `scripts/prepare-mosaic-car.mjs` into `public/mosaic/car.webp` (grille emblem painted out, edges faded into `BG`).
