@@ -8,7 +8,9 @@ function parts(list: string[]): string {
   return `${list.length} ${strings.partsSuffix} (${list.join(", ")})`;
 }
 
-export function ListingView({ car, children }: { car: PublicCar; children?: React.ReactNode }) {
+export function ListingView({ car, children, layout = "game" }: { car: PublicCar; children?: React.ReactNode; layout?: "game" | "stacked" }) {
+  // "stacked" keeps the phone layout at every width (admin preview in a narrow column).
+  const wide = layout === "game";
   const s = car.specs;
   const place = [car.city, car.district].filter(Boolean).join(" / ");
 
@@ -37,12 +39,12 @@ export function ListingView({ car, children }: { car: PublicCar; children?: Reac
   ];
 
   return (
-    <article className="w-full bg-white text-slate-900 lg:grid lg:h-[calc(100dvh-var(--topbar-h))] lg:grid-cols-[3fr_2fr]">
-      <PhotoGallery photos={car.photos} className="h-60 sm:h-80 lg:h-full" />
-      <div className="flex min-h-0 flex-col lg:h-full">
+    <article className={`w-full bg-white text-slate-900${wide ? " lg:grid lg:h-[calc(100dvh-var(--topbar-h))] lg:grid-cols-[3fr_2fr]" : ""}`}>
+      <PhotoGallery photos={car.photos} className={`h-60 sm:h-80${wide ? " lg:h-full" : ""}`} />
+      <div className={`flex min-h-0 flex-col${wide ? " lg:h-full" : ""}`}>
         <h2 className="px-4 pt-3 pb-1 text-lg font-bold break-words">{car.title}</h2>
         {place && <p className="px-4 pb-2 text-sm text-slate-500">{place}</p>}
-        <div className="flex-1 lg:overflow-y-auto">
+        <div className={`flex-1${wide ? " lg:overflow-y-auto" : ""}`}>
           <table className="mx-4 my-2 w-[calc(100%-2rem)] border-collapse text-sm">
             <tbody>
               {rows
@@ -56,7 +58,7 @@ export function ListingView({ car, children }: { car: PublicCar; children?: Reac
             </tbody>
           </table>
         </div>
-        {children && <div className="sticky bottom-0 border-t border-slate-200 bg-white lg:static">{children}</div>}
+        {children && <div className={`sticky bottom-0 border-t border-slate-200 bg-white${wide ? " lg:static" : ""}`}>{children}</div>}
       </div>
     </article>
   );

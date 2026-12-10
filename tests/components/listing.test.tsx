@@ -37,6 +37,10 @@ describe("ListingView", () => {
     render(<ListingView car={makeCar()}><div data-testid="g" /></ListingView>);
     expect(screen.getByTestId("g").parentElement!.className).toContain("sticky");
   });
+  it("stacked layout has no large-screen grid or fixed height", () => {
+    const { container } = render(<ListingView car={makeCar()} layout="stacked"><div /></ListingView>);
+    expect(container.innerHTML).not.toMatch(/lg:grid-cols|lg:h-/);
+  });
   it("shows Değişen: Yok when no changed parts", () => {
     render(<ListingView car={makeCar()}><div /></ListingView>);
     const row = screen.getByText("Değişen").closest("tr")!;

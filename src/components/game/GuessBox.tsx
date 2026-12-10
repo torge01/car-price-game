@@ -85,7 +85,7 @@ export function GuessBox({ onSubmit, disabled }: { onSubmit: (value: number) => 
       <button
         type="submit"
         disabled={off}
-        className="mt-2.5 w-full rounded-xl bg-indigo-600 py-3 hover:bg-indigo-700 font-bold text-white disabled:opacity-60"
+        className="mt-2.5 w-full rounded-xl bg-indigo-600 py-3 hover:bg-indigo-700 active:bg-indigo-700 font-bold text-white disabled:opacity-60"
       >
         {strings.tahminEt}
       </button>

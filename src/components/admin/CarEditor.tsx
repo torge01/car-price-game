@@ -368,7 +368,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
       <aside className="min-w-0">
         <h2 className="mb-2 text-sm font-bold">{a.previewTitle}</h2>
         <div className="overflow-hidden rounded-lg border border-neutral-300 lg:sticky lg:top-4">
-          <ListingView car={preview} />
+          <ListingView car={preview} layout="stacked" />
         </div>
       </aside>
 
