@@ -15,7 +15,7 @@ const specs = { ...EMPTY_SPECS, year: 2018, km: 100000, fuel: 'Benzin', gearbox:
 const photo = (n: number) => ({ path: `p${n}.webp`, width: 400, height: 300, url: `http://x/p${n}.webp` });
 const base = (over: Partial<Data> = {}): Data => ({
   id: 'c1', status: 'draft', title: 'Honda Civic', city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01', specs,
-  description: 'Temiz araç. Fiyat 850.000 TL, 0532 123 45 67', price: null, playDate: null, position: null,
+  price: null, playDate: null, position: null,
   photos: [photo(1), photo(2)], aiWarnings: [], guessCount: 0, slotLocked: false, ...over,
 });
 
@@ -42,14 +42,20 @@ describe('FlaggedText', () => {
 });
 
 describe('CarEditor', () => {
-  it('formats the price like the guess box and highlights near-price numbers in the description', () => {
-    render(<CarEditor car={base()} />);
+  it('formats the price like the guess box and highlights near-price numbers in the title', () => {
+    render(<CarEditor car={base({ title: 'Honda Civic 850.000 TL 0532 123 45 67' })} />);
     const price = document.querySelector<HTMLInputElement>('div.border-green-600 input')!;
     fireEvent.change(price, { target: { value: '850000' } });
     expect(price.value).toBe('850.000');
     const reasons = [...document.querySelectorAll('mark')].map((m) => m.getAttribute('data-reason') ?? '').join(' ');
     expect(reasons).toContain('near_price');
     expect(reasons).toContain('phone');
+  });
+
+  it('has no description field', () => {
+    render(<CarEditor car={base()} />);
+    expect(document.querySelectorAll('textarea')).toHaveLength(0);
+    expect(screen.queryByText(/açıklama/i)).toBeNull();
   });
 
   it('lists warnings on top and badges the photo whose plate scan failed (input index mapped past a dropped photo)', () => {
@@ -146,6 +152,7 @@ describe('CarEditor', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ price: 1_500_000, title: 'Honda Civic' });
     expect(Object.keys(JSON.parse(fetchMock.mock.calls[0][1].body))).not.toContain('playDate');
+    expect(Object.keys(JSON.parse(fetchMock.mock.calls[0][1].body))).not.toContain('description');
     unmount();
     render(<CarEditor car={base({ price: 900_000, guessCount: 3 })} />);
     expect(document.querySelector<HTMLInputElement>('div.border-green-600 input')!.disabled).toBe(true);

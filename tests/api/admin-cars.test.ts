@@ -30,7 +30,7 @@ function req(url: string, body: unknown, headers: Record<string, string> = {}, r
 beforeEach(async () => {
   vi.stubEnv('EXTENSION_TOKEN', TOKEN);
   create.mockReset().mockResolvedValue({
-    content: [{ type: 'tool_use', name: 'save_listing', input: { description: 'Temiz araç', city: 'İstanbul' } }],
+    content: [{ type: 'tool_use', name: 'save_listing', input: { city: 'İstanbul' } }],
   });
   await resetDb(db);
 });

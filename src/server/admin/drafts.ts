@@ -95,7 +95,6 @@ export async function createDraftFromUploads(
       district: text?.district ?? null,
       listed_on: text?.listedOn ?? null,
       specs: text?.specs ?? EMPTY_SPECS,
-      description: text?.description ?? '',
       photos: stored,
       source_paths: [...(htmlPath ? [htmlPath] : []), ...photos],
       ai_warnings: warnings,

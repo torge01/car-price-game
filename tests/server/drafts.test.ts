@@ -23,7 +23,7 @@ const uploaded: string[] = [];
 const publicPaths: string[] = [];
 
 const specs = { ...EMPTY_SPECS, year: 2018, km: 1 };
-const extracted = { title: 'Renault Megane 1.5 dCi', city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01', specs, description: 'Temiz', warnings: [] as string[] };
+const extracted = { title: 'Renault Megane 1.5 dCi', city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01', specs, warnings: [] as string[] };
 
 async function put(name: string, body: Buffer | string, contentType: string): Promise<string> {
   const path = `${DATE}/${randomUUID()}-${name}`;
@@ -132,7 +132,7 @@ describe('createDraftFromUploads', () => {
   });
 
   it('still yields a draft when extraction fails (warnings only)', async () => {
-    extract.mockResolvedValue({ ...extracted, title: '', city: null, district: null, listedOn: null, description: '', warnings: ['ai_failed'] });
+    extract.mockResolvedValue({ ...extracted, title: '', city: null, district: null, listedOn: null, warnings: ['ai_failed'] });
     const htmlPath = await put('l.html', '<html><body>x</body></html>', 'text/html');
     const { carId } = await createDraftFromUploads(db, ai, { htmlPath, photoPaths: [] });
     const row = await car(carId);

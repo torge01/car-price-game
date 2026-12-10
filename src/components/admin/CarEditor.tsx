@@ -16,7 +16,7 @@ const a = strings.admin;
 
 export type EditorData = {
   id: string; status: "draft" | "approved" | "pulled"; title: string; city: string | null; district: string | null;
-  listedOn: string | null; specs: CarSpecs; description: string; price: number | null; playDate: string | null;
+  listedOn: string | null; specs: CarSpecs; price: number | null; playDate: string | null;
   position: number | null; photos: EditorPhoto[]; aiWarnings: string[]; guessCount: number; slotLocked: boolean;
 };
 
@@ -61,7 +61,6 @@ export default function CarEditor({ car }: { car: EditorData }) {
   const [city, setCity] = useState(car.city ?? "");
   const [district, setDistrict] = useState(car.district ?? "");
   const [listedOn, setListedOn] = useState(car.listedOn ?? "");
-  const [description, setDescription] = useState(car.description);
   const [priceText, setPriceText] = useState(car.price === null ? "" : formatThousands(car.price));
   const [playDate, setPlayDate] = useState(car.playDate ?? "");
   const [position, setPosition] = useState(car.position === null ? "" : String(car.position));
@@ -97,7 +96,6 @@ export default function CarEditor({ car }: { car: EditorData }) {
   const onPriceChange = (raw: string) => setPriceText(formatGuessInput(raw));
 
   const flagsOf = (text: string) => (text ? flagText(text, price) : EMPTY_FLAGS);
-  const descFlags = useMemo(() => flagsOf(description), [description, price]); // eslint-disable-line react-hooks/exhaustive-deps
   const shortFlags = { title: flagsOf(title), city: flagsOf(city), district: flagsOf(district) };
 
   const split = useMemo(() => splitPhotoWarnings(car.aiWarnings, car.photos.length), [car.aiWarnings, car.photos.length]);
@@ -144,7 +142,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
     if (parsedPrice && !parsedPrice.ok) { fail([a.errPriceInvalid]); return false; }
     if ([specs.year, specs.km, specs.damage].some((s) => s.trim() !== "" && !Number.isFinite(numOrNull(s)))) { fail([a.errNumber]); return false; }
     const patch: Record<string, unknown> = {
-      title, city: strOrNull(city), district: strOrNull(district), listedOn: strOrNull(listedOn), specs: specsObj(), description,
+      title, city: strOrNull(city), district: strOrNull(district), listedOn: strOrNull(listedOn), specs: specsObj(),
     };
     // Only what actually changed: the slot and the price are locked/guarded server-side.
     const newDate = strOrNull(playDate);
@@ -257,17 +255,6 @@ export default function CarEditor({ car }: { car: EditorData }) {
         <Field label={a.fieldListedOn}>
           <input type="date" className={inputCls} value={listedOn} onChange={(e) => setListedOn(e.target.value)} />
         </Field>
-
-        <Field label={a.fieldDescription}>
-          <textarea className={`${inputCls} min-h-40`} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </Field>
-        {descFlags.length > 0 && (
-          <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3">
-            <p className="mb-1 text-xs font-bold text-yellow-900">{a.flaggedTitle}</p>
-            <FlaggedText text={description} flags={descFlags} />
-            <p className="mt-1 text-xs text-yellow-800">{a.flagHint}</p>
-          </div>
-        )}
 
         <fieldset className="grid grid-cols-2 gap-3 rounded-lg border border-neutral-200 p-3">
           <legend className="px-1 text-sm font-bold">{a.specsTitle}</legend>

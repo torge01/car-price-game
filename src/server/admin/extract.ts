@@ -14,7 +14,6 @@ export type ExtractResult = {
   district: string | null;
   listedOn: string | null;
   specs: CarSpecs;
-  description: string;
   warnings: string[];
 };
 
@@ -40,7 +39,6 @@ const SYSTEM_PROMPT = `Sen Türkçe ikinci el araç ilanlarını işleyen bir ve
 - Teknik özellikleri ilandaki özellik satırlarından çıkar; ilanda yoksa null (listeler için boş liste) bırak. Tahmin etme.
 - Başlığı (satıcının reklam başlığını) kullanma; make/series/model alanlarını ilandaki Marka, Seri ve Model satırlarından ayrı ayrı al.
 - heavyDamage: ilandaki "Ağır Hasar Kayıtlı" satırı Evet ise true, Hayır ise false; satır yoksa null.
-- description alanı için açıklamayı yeniden yaz: yalnızca aracla ilgili gerçekleri (bakım, lastik, aksesuar, durum, donanım) tut.
 - Şunları kesinlikle kaldır: telefon numaraları, fiyatlar ve fiyat ipuçları ("son fiyat", "pazarlık payı ...", "takas", rakam içeren bütçe ifadeleri), kişi isimleri, galeri/mağaza/bayi adları, URL'ler, ilan numaraları, iletişim yönlendirmeleri ("arayın", "WhatsApp'tan yazın").
 - Sayısal alanlar (year, km, damageRecordTL) birim içermeyen sayı olmalıdır. listedOn YYYY-MM-DD biçiminde olmalıdır.
 - Fiyat alanı yoktur; ilandaki fiyatı hiçbir yerde yazma.`;
@@ -78,9 +76,7 @@ const SAVE_LISTING_TOOL: Anthropic.Messages.Tool = {
       changedParts: strList('Değişen parçalar'),
       damageRecordTL: num('Hasar kaydı tutarı (TL), sadece sayı'),
       sellerType: str('Kimden (sahibinden/galeriden...)'),
-      description: { type: 'string', description: 'Temizlenmiş, yalnızca araç gerçeklerini içeren açıklama' },
     },
-    required: ['description'],
   },
 };
 
@@ -116,7 +112,7 @@ function toYesNo(v: unknown): boolean | null {
 
 function emptyResult(warnings: string[]): ExtractResult {
   return {
-    title: '', city: null, district: null, listedOn: null, description: '', warnings,
+    title: '', city: null, district: null, listedOn: null, warnings,
     specs: { ...EMPTY_SPECS, paintedParts: [], changedParts: [] },
   };
 }
@@ -168,7 +164,6 @@ function fromToolInput(input: unknown): ExtractResult {
   const listedOn = text('listedOn');
   if (listedOn !== null && !isCalendarDate(listedOn)) warn('invalid:listedOn');
   else r.listedOn = listedOn;
-  r.description = text('description', true) ?? '';
 
   const year = number('year');
   if (year !== null && (!Number.isInteger(year) || year < 1950 || year > 2100)) warn('invalid:year');
@@ -190,7 +185,7 @@ function fromToolInput(input: unknown): ExtractResult {
   s.paintedParts = list('paintedParts');
   s.changedParts = list('changedParts');
   // AI-proposed text must not carry phones, amounts or contact hints.
-  for (const field of ['title', 'city', 'district', 'description'] as const) {
+  for (const field of ['title', 'city', 'district'] as const) {
     const value = r[field];
     if (value && flagText(value, null).length > 0) warn(`text_flagged:${field}`);
   }

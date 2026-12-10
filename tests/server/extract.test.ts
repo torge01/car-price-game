@@ -12,7 +12,6 @@ const valid = {
   year: 2019, km: 98000, fuel: 'Dizel', gearbox: 'Otomatik', color: 'Gri',
   bodyType: 'Sedan', enginePower: '110 hp', drivetrain: 'Önden Çekiş',
   paintedParts: [], changedParts: ['Ön tampon'], damageRecordTL: null, sellerType: 'Sahibinden',
-  description: 'Bakımlı araç, boyasız.',
 };
 
 function fakeClient(impl: () => unknown) {
@@ -33,7 +32,7 @@ describe('htmlToText', () => {
     expect(text).not.toMatch(/İlan No/);
     expect(text).not.toContain('1111111111');
   });
-  it('keeps specs and description, collapses whitespace, ignores similar listings', () => {
+  it('keeps specs, collapses whitespace, ignores similar listings', () => {
     expect(text).toContain('Marka Renault');
     expect(text).toContain('0532 123 45 67');
     expect(text).not.toMatch(/\s{2}/);
@@ -57,7 +56,7 @@ describe('extractListing', () => {
     expect(r.listedOn).toBe('2026-12-01');
     expect(r.specs.km).toBe(98000);
     expect(r.specs.changedParts).toEqual(['Ön tampon']);
-    expect(r.description).toBe('Bakımlı araç, boyasız.');
+    expect(r).not.toHaveProperty('description');
     expect(r.warnings).toEqual([]);
     const arg = create.mock.calls[0][0] as unknown as Record<string, unknown>;
     expect(arg.model).toBe('claude-haiku-5-5');
@@ -69,7 +68,6 @@ describe('extractListing', () => {
     const { ai } = fakeClient(() => ({ content: [{ type: 'text', text: 'hi' }] }));
     const r = await extractListing(ai, 't');
     expect(r.title).toBe('');
-    expect(r.description).toBe('');
     expect(r.specs.km).toBeNull();
     expect(r.warnings).toEqual(['no_tool_call']);
   });
@@ -85,8 +83,7 @@ describe('extractListing', () => {
     const { ai } = fakeClient(() => toolReply({ make: 'Renault' }));
     const r = await extractListing(ai, 't');
     expect(r.title).toBe('Renault');
-    expect(r.description).toBe('');
-    expect(r.warnings).toEqual(['missing:series', 'missing:model', 'missing:description']);
+    expect(r.warnings).toEqual(['missing:series', 'missing:model']);
   });
 
   it('parses a string km and drops wrong types', async () => {
@@ -102,7 +99,7 @@ describe('extractListing', () => {
   it('reads the listing site\'s detail rows into the new fields and builds the title from Marka Seri Model', async () => {
     const { ai } = fakeClient(() => toolReply({
       make: 'Porsche', series: '911', model: 'Turbo', condition: 'İkinci El', engineSize: '3600 cc',
-      warranty: 'Hayır', heavyDamage: false, plateOrigin: 'Türkiye (TR) Plakalı', description: 'x',
+      warranty: 'Hayır', heavyDamage: false, plateOrigin: 'Türkiye (TR) Plakalı',
     }));
     const r = await extractListing(ai, 't');
     expect(r.title).toBe('Porsche 911 Turbo');
@@ -142,10 +139,18 @@ describe('extractListing', () => {
     expect(keys).not.toContain('trim');
   });
 
+  it('does not ask the model for a description', async () => {
+    const { ai, create } = fakeClient(() => toolReply(valid));
+    await extractListing(ai, 't');
+    const request = create.mock.calls[0][0] as unknown as { tools: { input_schema: { properties: Record<string, unknown> } }[] };
+    expect(JSON.stringify(request)).not.toContain('description alanı');
+    expect(Object.keys(request.tools[0].input_schema.properties)).not.toContain('description');
+  });
+
   it('flags amounts in AI-proposed text', async () => {
-    const { ai } = fakeClient(() => toolReply({ ...valid, description: 'Temiz araç, son fiyat 1.250.000 TL' }));
+    const { ai } = fakeClient(() => toolReply({ ...valid, district: 'son fiyat 1.250.000 TL' }));
     const r = await extractListing(ai, 't');
-    expect(r.warnings).toEqual(['text_flagged:description']);
+    expect(r.warnings).toEqual(['text_flagged:district']);
   });
 
   it('never returns a price key', async () => {
