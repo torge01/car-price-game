@@ -116,6 +116,17 @@ describe("PhotoGallery", () => {
     expect(imgs[1].getAttribute("src")).toBe("/p3.webp");
     expect(screen.getByText("2 / 14")).toBeTruthy();
   });
+  it("shows the whole photo (tall phone shots are not cropped) over a blurred copy of itself", () => {
+    const { container } = render(<PhotoGallery photos={photos} />);
+    const shown = container.querySelectorAll("img")[0];
+    expect(shown.className).toContain("object-contain");
+    expect(shown.className).not.toContain("object-cover");
+    const backdrop = container.querySelector("[data-backdrop]") as HTMLElement;
+    expect(backdrop.getAttribute("aria-hidden")).toBe("true");
+    expect(backdrop.style.backgroundImage).toContain("/p1.webp");
+    fireEvent.click(screen.getByRole("button", { name: /sonraki/i }));
+    expect((container.querySelector("[data-backdrop]") as HTMLElement).style.backgroundImage).toContain("/p2.webp");
+  });
   it("handles 0 and 1 photos", () => {
     const { container, rerender } = render(<PhotoGallery photos={[]} />);
     expect(container.querySelectorAll("img").length).toBe(0);

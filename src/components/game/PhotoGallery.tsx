@@ -31,13 +31,21 @@ export function PhotoGallery({ photos, className = "h-60 sm:h-80" }: { photos: s
       }}
       tabIndex={0}
     >
+      {/* Photos come in any shape (upright phone shots too): show each one whole, and fill the
+          spare space with a soft blurred copy of the same photo instead of cropping it. */}
+      <div
+        data-backdrop
+        aria-hidden="true"
+        className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-xl"
+        style={{ backgroundImage: `url("${photos[index]}")` }}
+      />
       {visible.map((i) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={i}
           src={photos[i]}
           alt={`${strings.photoAlt} ${i + 1} / ${n}`}
-          className={i === index ? "h-full w-full object-cover" : "hidden"}
+          className={i === index ? "relative h-full w-full object-contain" : "hidden"}
           draggable={false}
         />
       ))}
