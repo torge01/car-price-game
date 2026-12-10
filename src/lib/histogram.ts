@@ -1,14 +1,15 @@
 import type { GuessHistogram } from './types';
 
-export const GUESS_BINS = 20;
-export const SCORE_BINS = 16;
+export const GUESS_AXIS_FACTOR = 3;
+export const GUESS_BINS = 40;
+export const SCORE_AXIS_MAX = 3;
+export const SCORE_BINS = 30;
 export const DOTS_THRESHOLD = 20;
-export const SCORE_AXIS_MAX = 6;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * Position 0..1 on a log axis spanning answer/10 .. answer*10 (0.5 = answer).
+ * Position 0..1 on a log axis spanning answer/GUESS_AXIS_FACTOR .. answer*GUESS_AXIS_FACTOR (0.5 = answer).
  * Never returns NaN: guess <= 0 -> 0 (low edge), +Infinity -> 1 (high edge),
  * NaN guess or invalid (non-positive/non-finite) answer -> 0.5 (centre).
  */
@@ -16,7 +17,7 @@ export function guessPosition(guess: number, answer: number): number {
   if (!Number.isFinite(answer) || answer <= 0 || Number.isNaN(guess)) return 0.5;
   if (guess <= 0) return 0;
   if (guess === Infinity) return 1;
-  return (clamp(Math.log10(guess / answer), -1, 1) + 1) / 2;
+  return (clamp(Math.log10(guess / answer) / Math.log10(GUESS_AXIS_FACTOR), -1, 1) + 1) / 2;
 }
 
 /**

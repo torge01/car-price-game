@@ -253,8 +253,8 @@ describe('SQL aggregates match the TS histogram maths', () => {
       const guesses = [
         a, a - 1, a + 1, a / 10, a / 10 - 1, a / 10 + 1, a * 10, a * 10 - 1, a * 10 + 1,
         MIN_GUESS, MAX_GUESS, 1, Math.round(a / 1000), a * 1000,
-        // bin edges: position k/20 <=> guess = a * 10^(k/10 - 1)
-        ...Array.from({ length: 21 }, (_, k) => Math.round(a * 10 ** (k / 10 - 1))).flatMap((g) => [g - 1, g, g + 1]),
+        // bin edges: position k/40 <=> guess = a * 3^(k/20 - 1)
+        ...Array.from({ length: 41 }, (_, k) => Math.round(a * 3 ** (k / 20 - 1))).flatMap((g) => [g - 1, g, g + 1]),
         ...Array.from({ length: 150 }, () => randomGuess(r, a, 30)),
       ].map(Math.round);
       const players = guesses.map(() => randomUUID());
@@ -293,7 +293,7 @@ describe('SQL aggregates match the TS histogram maths', () => {
     players.forEach((p, k) => {
       ids.forEach((id, i) => {
         const a = PRICES[i];
-        // a few fixed extremes: perfect, exactly x6, x10 and x20 (beyond the axis), then random spreads
+        // a few fixed extremes: perfect, exactly x6, x10 and x20 (all clamp to the right end of the x1..x3 axis), then random spreads
         const g = k === 0 ? a : k === 1 ? a * 6 : k === 2 ? a * 10 : k === 3 ? Math.round(a / 20) : randomGuess(r, a, 1 + r() * 12);
         rows.push(guessRow(p, id, g, a));
       });
