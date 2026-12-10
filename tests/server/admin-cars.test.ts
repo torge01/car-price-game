@@ -333,6 +333,43 @@ describe('pullCar', () => {
     if (after.status === 'live') expect(after.cars.map((c) => c.id)).toEqual(ids.filter((_, i) => i !== 2));
   });
 
+  it('frees its slot: a replacement takes the same day and position, and players see it there', async () => {
+    const date = istanbulDate();
+    const ids = await seedDay(db, date, [100_000, 200_000, 300_000, 400_000, 500_000]);
+    await guess(ids[4]);
+    await pullCar(db, ids[4]);
+    const repl = await draft({ price: 600_000, photos: [{ path: 'r.webp', width: 1, height: 1 }] });
+    expect(await updateCar(db, repl, { playDate: date, position: 5 })).toEqual({ ok: true });
+    expect(await approveCar(db, repl)).toEqual({ ok: true });
+    const after = await getTodayState(db, randomUUID());
+    if (after.status !== 'live') throw new Error('day should be live');
+    expect(after.cars.map((c) => [c.position, c.id])).toEqual([...ids.slice(0, 4).map((id, i) => [i + 1, id]), [5, repl]]);
+    // The removed car keeps its record (and its guesses) in place.
+    expect(await row(ids[4])).toMatchObject({ status: 'pulled', play_date: date, position: 5 });
+  });
+
+  it('still allows only one live car per slot, and names that car (not the removed one) when blocked', async () => {
+    const [old] = await seedDay(db, '2030-07-08', [100_000]);
+    await pullCar(db, old);
+    const repl = await draft({ title: 'Yeni Araba' });
+    expect(await updateCar(db, repl, { playDate: '2030-07-08', position: 1 })).toEqual({ ok: true });
+    const third = await draft();
+    expect(await updateCar(db, third, { playDate: '2030-07-08', position: 1 })).toEqual({
+      ok: false, error: 'slot_taken', blocker: { id: repl, title: 'Yeni Araba' },
+    });
+  });
+
+  it('counts a removed car and its replacement as one filled slot, and lists the live one first', async () => {
+    const ids = await seedDay(db, '2030-07-09', [1, 2, 3, 4, 5].map((n) => n * 100_000));
+    await pullCar(db, ids[4]);
+    const repl = await draft({ price: 600_000, photos: [{ path: 'r.webp', width: 1, height: 1 }] });
+    expect(await updateCar(db, repl, { playDate: '2030-07-09', position: 5 })).toEqual({ ok: true });
+    expect(await approveCar(db, repl)).toEqual({ ok: true });
+    expect((await listUpcoming(db, '2030-07-09', 1))[0]).toEqual({ date: '2030-07-09', filled: 5, live: true });
+    const five = (await listScheduledCars(db, '2030-07-09', '2030-07-09')).filter((c) => c.position === 5);
+    expect(five.map((c) => [c.id, c.status])).toEqual([[repl, 'approved'], [ids[4], 'pulled']]);
+  });
+
   it('throws unless the car is approved', async () => {
     const d = await draft();
     await expect(pullCar(db, d)).rejects.toThrow(/not approved/);

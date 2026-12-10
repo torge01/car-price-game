@@ -10,20 +10,26 @@ export const CARS_PER_DAY = 5;
 export type UpcomingDay = { date: string; filled: number; live: boolean };
 export type DraftSummary = { id: string; title: string; createdAt: string };
 
-/** `days` consecutive dates from `from`; `filled` counts approved + pulled cars (a draft may hold a slot too, it just does not count). */
+/**
+ * `days` consecutive dates from `from`; `filled` counts the positions held by approved or pulled cars (a draft may hold
+ * a slot too, it just does not count). A pulled car and its replacement share a position, so they count once.
+ */
 export async function listUpcoming(db: Db, from: string, days: number): Promise<UpcomingDay[]> {
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
   const { data, error } = await db
     .from('cars')
-    .select('play_date')
+    .select('play_date, position')
     .in('status', ['approved', 'pulled'])
     .gte('play_date', dates[0])
     .lte('play_date', dates[dates.length - 1]);
   if (error) throw error;
-  const counts = new Map<string, number>();
-  for (const row of data) counts.set(row.play_date, (counts.get(row.play_date) ?? 0) + 1);
+  const held = new Map<string, Set<number>>();
+  for (const row of data) {
+    if (!held.has(row.play_date)) held.set(row.play_date, new Set());
+    held.get(row.play_date)!.add(row.position);
+  }
   return dates.map((date) => {
-    const filled = counts.get(date) ?? 0;
+    const filled = held.get(date)?.size ?? 0;
     return { date, filled, live: filled >= CARS_PER_DAY };
   });
 }
@@ -40,7 +46,8 @@ export async function listScheduledCars(db: Db, from: string, to: string): Promi
     .gte('play_date', from)
     .lte('play_date', to)
     .order('play_date', { ascending: true })
-    .order('position', { ascending: true });
+    .order('position', { ascending: true })
+    .order('status', { ascending: true }); // same slot: approved/draft before the pulled car it replaced
   if (error) throw error;
   return data.map((r) => ({
     id: r.id, title: r.title, status: r.status, playDate: r.play_date as string, position: r.position,
@@ -153,7 +160,8 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
   const position = has('position') ? patch.position ?? null : car.position;
   const slotChanges = playDate !== car.play_date || position !== car.position;
   if (car.status !== 'draft' && slotChanges) {
-    // A live (approved/pulled) car keeps a slot, so the day stays at 5 cars.
+    // A live (approved/pulled) car keeps its slot on record. A pulled car no longer blocks it (migration 0006),
+    // so a replacement can take the position; the pulled one itself never moves.
     if (playDate === null || position === null) return fail('no_slot');
     if (car.status === 'pulled') return fail('slot_locked');
     // Approved: frozen once its day has started (or passed) or any guess exists, since guesses are keyed by the day.
@@ -183,7 +191,8 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
   if (res.error) {
     const msg = `${res.error.message} ${res.error.details ?? ''}`;
     if (res.error.code === '23505' && msg.includes('cars_slot')) {
-      const b = await db.from('cars').select('id, title').eq('play_date', playDate).eq('position', position).maybeSingle();
+      // Name the car that actually holds the slot, not a pulled car sharing it.
+      const b = await db.from('cars').select('id, title').eq('play_date', playDate).eq('position', position).neq('status', 'pulled').maybeSingle();
       return { ok: false, error: 'slot_taken', ...(b.data ? { blocker: { id: b.data.id as string, title: b.data.title as string } } : {}) };
     }
     // The price lock lives in a DB trigger (migration 0004), so the check and the write are atomic.

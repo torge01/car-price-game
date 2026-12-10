@@ -134,7 +134,8 @@ async function hasFinishedDay(db: Db, playerId: string, date: string): Promise<b
 export async function getTodayState(db: Db, playerId: string, now: Date = new Date()): Promise<TodayState> {
   const date = istanbulDate(now);
   const dayCars = await loadDayCars(db, date);
-  if (dayCars.length !== 5) return { status: 'not_live', date };
+  // Live when all 5 positions are held. A pulled car and its replacement share a position (migration 0006), so count positions.
+  if (new Set(dayCars.map((c) => c.position)).size !== 5) return { status: 'not_live', date };
 
   const playable = dayCars.filter((c) => c.status === 'approved');
   const guessRes = await db
