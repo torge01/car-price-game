@@ -2,9 +2,9 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-10; Chat 6 live)
+## Where things stand (2026-12-10; Chat 8 live)
 
-- `main` is Chat 6 (chart axes + big countdown) on top of Chat 5 (the redesign), live since 2026-12-10: 398 tests, lint, build and e2e green.
+- `main` is Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`; current screens (Chat 5 redesign): `docs/superpowers/specs/2026-12-09-redesign-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
@@ -63,6 +63,14 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
+## Chat 7–8 — Font tried, results screen from v0: DONE and live (2026-12-10)
+
+- Font: the body is Arial on purpose. Geist (loaded by `layout.tsx`, needs `latin-ext` for Turkish letters) was tried on branch `chat7-font`; the owner saw it on the preview and chose to keep Arial. Don't switch fonts without asking.
+- Results screen rebuilt from the owner's v0 design (branch `chat8-results-design`, previewed, then `main` moved forward). No database change. Parts in `src/components/game/results/`: `ScoreGauge` (speedometer on the ×1…×3 log axis, score counts up via `useCountUp`), `ScoreHill` (hill from the day's bins, "better than you" shaded, yellow pin; caption hidden when nothing is shaded), `AccuracyBar` (per car: middle line = price, dot = guess, ÷3…×3 log scale), `Confetti` (canvas burst; plays only when the player finishes the day in this visit, not on return visits). `Countdown` has a `tiles` variant (results) next to the `card` variant (finished start screen).
+- Colours/animations for it live in `globals.css` (`page`, `ink`, `mist`, `mist-ink`, `line`, `shadow-soft`, `fx-*`); animations stop under reduced motion.
+- Workflow that worked: owner designs in v0 from a screenshot + prompt, downloads the v0 project ZIP to `~/Downloads/project`, Claude reads only the design files and ports them onto the real data. Don't connect v0 to this repository.
+- Not exercised: confetti and animations on a real phone (checked in the desktop app's browser at phone and desktop sizes).
+
 ## Chat 6 — Chart axes and countdown: DONE and live (2026-12-10)
 
 - Branch `chat6-chart-axis` (previewed first, then `main` moved forward to it). No database change.
@@ -72,7 +80,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Results: marks ×1 · ×1,5 · ×2 · ×3+, pin "Sen ×1,84", axis bar darkest where the best result is.
 - Countdown: a big card right under the score (results and the finished start screen): "Yeni arabalara kalan süre" + "Oyun her gece yarısı yenilenir. Yarın yine gel!".
 - Tick positions are rounded to 0.1 so server and browser agree (logarithms differed in the last digit → hydration warning).
-- Still open: the owner finds the end screen's overall look low-effort; suggested trying v0 / Lovable / Google Stitch with a screenshot, then porting the chosen look.
+- The end screen's overall look was then redone from the owner's v0 design (Chat 8).
 
 ## Chat 5 — Redesign from friends' feedback: DONE and live (2026-12-10)
 
