@@ -5,6 +5,7 @@ export const strings = {
   herkesNasil: "HERKES NASIL TAHMİN ETTİ",
   bugununSiralamasi: "BUGÜNÜN SIRALAMASI",
   sen: "Sen",
+  cevapLabel: "Cevap",
   cevap: "CEVAP",
   mukemmel: "mükemmel",
   yakinda: "Bugünün arabaları yakında",
