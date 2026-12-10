@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-11; Chat 9 live)
+## Where things stand (2026-12-11; Chat 10 live)
 
 - `main` is Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
@@ -62,6 +62,10 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Review page: inputs for the new fields; "N / 12 · K fotoğraf çıkarın" counter; approve error says how many to remove.
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
+
+## Chat 10 — Curve always shown: DONE and live (2026-12-11)
+
+- Owner request: the bell curve shows from the first player (no 10-player minimum). Few guesses are smoothed wider (`sigmaFor` in `src/lib/hill.ts`), so 1 guess = a soft bell. Rank line still needs 2+ players.
 
 ## Chat 9 — Answer screen from v0: DONE and live (2026-12-11)
 
