@@ -14,6 +14,11 @@ const noHorizontalScroll = async (page: Page) => {
 
 test("play five cars, see results, survive a reload", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("link", { name: "Başla" })).toBeVisible();
+  await noHorizontalScroll(page);
+  await shot(page, "start");
+  await page.getByRole("link", { name: "Başla" }).click();
+  await expect(page).toHaveURL(/\/oyna$/);
   await expect(page.getByText("Araba 1 / 5")).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "guess");
@@ -36,4 +41,35 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Sonucu paylaş" })).toBeVisible();
   await noHorizontalScroll(page);
+
+  await page.getByRole("link", { name: "Ana sayfa" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Sonuçları gör" })).toBeVisible();
+  await noHorizontalScroll(page);
+  await shot(page, "start-finished");
+
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Sonuçları gör" })).toBeVisible();
+});
+
+test.describe("desktop", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("desktop: photo and details side by side", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Başla" })).toBeVisible();
+    await shot(page, "start-desktop");
+    await page.getByRole("link", { name: "Başla" }).click();
+    await expect(page.getByText("Araba 1 / 5")).toBeVisible();
+    await shot(page, "guess-desktop");
+
+    const gallery = (await page.locator("article > :first-child").boundingBox())!;
+    const table = (await page.locator("table").boundingBox())!;
+    expect(gallery.x + gallery.width).toBeLessThanOrEqual(table.x);
+    expect(Math.abs(gallery.y - table.y)).toBeLessThan(100);
+
+    const fits = await page.evaluate(() => document.documentElement.scrollHeight <= document.documentElement.clientHeight + 1);
+    expect(fits).toBe(true);
+    await expect(page.getByRole("textbox")).toBeInViewport();
+  });
 });
