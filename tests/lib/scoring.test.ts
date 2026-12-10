@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { betterThanPct, dailyScore, multiplier } from "@/lib/scoring";
+import { dailyScore, multiplier } from "@/lib/scoring";
 
 describe("multiplier", () => {
   it("is symmetric and >= 1", () => {
@@ -21,16 +21,5 @@ describe("dailyScore", () => {
   });
   it("rejects an empty day", () => {
     expect(() => dailyScore([])).toThrow();
-  });
-});
-
-describe("betterThanPct", () => {
-  it("is the rounded share of others strictly worse", () => {
-    expect(betterThanPct(1.2, [1.1, 1.5, 2, 3])).toBe(75);
-    expect(betterThanPct(1.2, [1.2])).toBe(0);
-    expect(betterThanPct(1.2, [1.1, 1.5, 2])).toBe(67);
-  });
-  it("is null with no other players", () => {
-    expect(betterThanPct(1.2, [])).toBeNull();
   });
 });

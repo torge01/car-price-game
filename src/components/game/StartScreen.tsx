@@ -55,7 +55,7 @@ export function StartScreen({ state }: { state: TodayState }) {
           {name}
           <p className="text-slate-500 lg:text-lg">{date}</p>
           <div className="flex justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: 5 }, (_, i) => (
+            {Array.from({ length: total }, (_, i) => (
               <i key={i} className={`block h-2.5 w-2.5 rounded-full ${i < done ? "bg-indigo-600" : "bg-slate-200"}`} />
             ))}
           </div>

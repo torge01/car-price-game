@@ -30,26 +30,29 @@ export function HillChart({ bins, dots, youPos, answerPos, band, leftLabel, righ
   const outline = d ? ["M" + d.split(" ")[1].slice(1), ...d.split(" ").slice(2, -2)].join(" ") : null;
   const answer = answerPos === undefined ? null : clamp01(answerPos) * W;
   const clipId = useId();
+  const b0 = band ? clamp01(band[0]) : 0;
+  const bandW = band ? Math.max(0, (clamp01(band[1]) - b0) * W) : 0;
+  // A zero-width band (the player is the best, or exactly in the middle) has nothing to describe, so no caption.
+  const showCaption = caption && !(band && bandW === 0);
 
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={ariaLabel}>
         <title>{ariaLabel}</title>
-        {d && (
+        {d && <path className="hill" d={d} fill="#e0e7ff" />}
+        {d && band && bandW > 0 && (
           <>
-            <path className="hill" d={d} fill="#e0e7ff" />
-            <path className="outline" d={outline ?? d} fill="none" stroke="#4f46e5" strokeWidth={2} strokeLinejoin="round" />
-            {band && (
-              <>
-                <clipPath id={clipId}>
-                  <rect x={clamp01(band[0]) * W} y={0} width={Math.max(0, (clamp01(band[1]) - clamp01(band[0])) * W)} height={H} />
-                </clipPath>
-                <path className="band" d={d} fill="#a5b4fc" clipPath={`url(#${clipId})`} />
-              </>
-            )}
+            <clipPath id={clipId}>
+              <rect x={b0 * W} y={0} width={bandW} height={H} />
+            </clipPath>
+            <path className="band" d={d} fill="#a5b4fc" clipPath={`url(#${clipId})`} />
           </>
         )}
+        {d && <path className="outline" d={outline ?? d} fill="none" stroke="#4f46e5" strokeWidth={2} strokeLinejoin="round" />}
         <line x1={0} x2={W} y1={BASE_Y} y2={BASE_Y} stroke="#cbd5e1" strokeWidth={1.5} />
+        {!d && band && bandW > 0 && (
+          <rect className="band" x={b0 * W} y={BASE_Y - 5} width={bandW} height={10} rx={5} fill="#a5b4fc" />
+        )}
         {dots?.map((p, i) => (
           <circle key={i} className="dot" cx={clamp01(p) * W} cy={BASE_Y} r={3.5} fill="#64748b" fillOpacity={0.35} />
         ))}
@@ -69,7 +72,7 @@ export function HillChart({ bins, dots, youPos, answerPos, band, leftLabel, righ
         <span>{leftLabel}</span>
         <span>{rightLabel}</span>
       </div>
-      {caption && (
+      {showCaption && (
         <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
           <span aria-hidden className="inline-block h-3 w-3 shrink-0 rounded-sm bg-indigo-300" />
           {caption}

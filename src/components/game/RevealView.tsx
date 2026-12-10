@@ -41,7 +41,7 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
             caption={strings.bandCaptionCar}
             ariaLabel={strings.bandCaptionCar}
           />
-          {rank !== null && <RankLine n={String(total)} rank={rank} className="mt-4 text-center text-lg lg:text-xl" />}
+          {rank !== null && <RankLine n={total.toLocaleString("tr-TR")} rank={rank} className="mt-4 text-center text-lg lg:text-xl" />}
         </div>
       )}
       <button

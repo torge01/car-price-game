@@ -4,7 +4,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 
 ## Where things stand (2026-12-10; Chat 5 built on `chat5-redesign`, not merged)
 
-- Everything is on `main` (one squash commit; the build branch was deleted). All 14 plan tasks built and reviewed; final Opus whole-branch review done, its one fix wave applied and re-reviewed clean. 337 tests green, lint and build clean.
+- `main` is Chat 4 (live, one squash commit; all 14 plan tasks built and reviewed, 337 tests at that point). Chat 5 (the redesign) waits on branch `chat5-redesign`: 378+ tests, lint, build and e2e green.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
 - Build ledger (every ruling, every deferred minor): `docs/superpowers/build-log.md`
@@ -66,7 +66,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
   - Chart axes are narrower: after-guess ÷3…×3 with 40 bins; results ×1…×3 with 30 bins. This needs the new migration `supabase/migrations/0005_narrow_axes.sql`.
   - The extension and the review page no longer read or edit the seller's description. Removed the unused `strings.admin.fieldDescription`.
 - Checks on the branch: 378 tests, lint, build and e2e (phone + desktop) green; no `green-` and no `description` in the player code.
-- DEPLOY ORDER: push migration 0005 FIRST with `npx supabase db push --remote`, THEN deploy the app (the app's bin counts change with the migration).
+- DEPLOY ORDER: push migration 0005 with `npx supabase db push --remote` BEFORE merging or pushing to `main`, because Vercel deploys automatically when `main` changes (the app's bin counts change with the migration).
 - Scoring decision (pending): daily scores bunch together. Scoring was NOT changed. The owner runs these in the Supabase SQL Editor (change the date), looks at real guesses, then decides whether to change scoring.
 
   Every guess of a day, per car:

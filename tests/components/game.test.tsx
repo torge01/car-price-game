@@ -21,6 +21,9 @@ const guess = (value: string) => {
 beforeEach(() => refresh.mockClear());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+// The caption text is also the svg's title/aria-label, so look at the visible <p> only.
+const captions = (t: string) => screen.queryAllByText(t).filter((e) => e.tagName === 'P');
+
 describe("Game", () => {
   it("shows the coming-soon screen when the day is not live", () => {
     render(<Game initial={{ status: "not_live", date: "2026-12-07" }} />);
@@ -162,6 +165,28 @@ describe("Game", () => {
     await screen.findByText(strings.priceLabel);
     expect(document.querySelector('path.hill')).toBeNull();
     expect(document.querySelectorAll('circle.dot')).toHaveLength(3);
+    expect(document.querySelector('.band')).toBeTruthy();
+    expect(captions(strings.bandCaptionCar)).toHaveLength(1);
+  });
+  it('quiet car, zero-width band: no band and no caption', async () => {
+    const best = { ...reveal(1, 850000, 800000, 1.06), histogram: { bins: new Array(40).fill(0), dots: [0.5, 0.3, 0.6], youPos: 0.5, total: 3 } };
+    vi.stubGlobal('fetch', respond(200, { reveal: best, results: null }));
+    render(<Game initial={live()} />);
+    guess('800000');
+    await screen.findByText(strings.priceLabel);
+    expect(captions(strings.bandCaptionCar)).toHaveLength(0);
+  });
+  it('results, quiet day: band drawn, no hill', () => {
+    const quiet = { ...results, players: 5, histogram: { ...results.histogram, bins: new Array(40).fill(0), youPos: 0.3 } };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: quiet })} />);
+    expect(document.querySelector('path.hill')).toBeNull();
+    expect(document.querySelector('.band')).toBeTruthy();
+    expect(captions(strings.bandCaptionDay)).toHaveLength(1);
+  });
+  it('results, best score: no caption', () => {
+    const best = { ...results, players: 5, histogram: { ...results.histogram, bins: new Array(40).fill(0), youPos: 0 } };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: best })} />);
+    expect(captions(strings.bandCaptionDay)).toHaveLength(0);
   });
   it('results: rank, per-car misses, Ana sayfa link home', () => {
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);

@@ -22,17 +22,6 @@ export function formatMultiplier(m: number): string {
   return `×${m.toFixed(2).replace(".", ",")}`;
 }
 
-function sig3(x: number): string {
-  return String(Number(x.toPrecision(3))).replace(".", ",");
-}
-
-export function formatShortTL(n: number): string {
-  if (n < 1_000) return String(Math.round(n));
-  const thousands = Number((n / 1_000).toPrecision(3));
-  if (thousands < 1_000) return `${sig3(n / 1_000)}B`;
-  return `${sig3(n / 1_000_000)}M`;
-}
-
 export function formatTurkishDate(isoDate: string): string {
   const [, m, d] = isoDate.split("-").map(Number);
   return `${d} ${MONTHS[m - 1]}`;

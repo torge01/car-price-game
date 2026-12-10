@@ -40,7 +40,7 @@ export function ListingView({ car, children, layout = "game" }: { car: PublicCar
 
   return (
     <article className={`w-full bg-white text-slate-900${wide ? " lg:grid lg:h-[calc(100dvh-var(--topbar-h))] lg:grid-cols-[3fr_2fr]" : ""}`}>
-      <PhotoGallery photos={car.photos} className={`h-60 sm:h-80${wide ? " lg:h-full" : ""}`} />
+      <PhotoGallery photos={car.photos} className={`h-60 sm:h-80${wide ? " max-h-[45dvh] lg:h-full lg:max-h-none" : ""}`} />
       <div className={`flex min-h-0 flex-col${wide ? " lg:h-full" : ""}`}>
         <h2 className="px-4 pt-3 pb-1 text-lg font-bold break-words">{car.title}</h2>
         {place && <p className="px-4 pb-2 text-sm text-slate-500">{place}</p>}

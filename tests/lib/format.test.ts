@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  formatThousands, formatTL, formatMultiplier, formatShortTL, formatTurkishDate,
+  formatThousands, formatTL, formatMultiplier, formatTurkishDate,
   parseTLInput, formatMiss, MIN_GUESS, MAX_GUESS,
 } from '@/lib/format';
 
@@ -11,14 +11,6 @@ describe('formatting', () => {
     expect(formatTL(1650000)).toBe('1.650.000 TL');
     expect(formatMultiplier(1.18)).toBe('×1,18');
     expect(formatMultiplier(1)).toBe('×1,00');
-  });
-  it('formats short TL', () => {
-    expect(formatShortTL(165000)).toBe('165B');
-    expect(formatShortTL(1650000)).toBe('1,65M');
-    expect(formatShortTL(16500000)).toBe('16,5M');
-    expect(formatShortTL(13000)).toBe('13B');
-    expect(formatShortTL(1300000)).toBe('1,3M');
-    expect(formatShortTL(999999)).toBe('1M');
   });
   it('formats Turkish date', () => {
     expect(formatTurkishDate('2026-12-07')).toBe('7 Aralık');

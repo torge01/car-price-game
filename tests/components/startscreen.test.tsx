@@ -28,6 +28,14 @@ describe("StartScreen", () => {
     expect(screen.getByRole("button", { name: strings.paylas })).toBeTruthy();
     expect(screen.getByRole("link", { name: strings.sonuclariGor }).getAttribute("href")).toBe("/oyna");
   });
+  it("finished: rank line with rank, none without", () => {
+    const reveals = cars.map((c, i) => reveal(i + 1, 1, 1, 1));
+    const { unmount } = render(<StartScreen state={live({ reveals, results })} />);
+    expect(screen.getByText(/2\.418 kişiden/)).toBeTruthy();
+    unmount();
+    render(<StartScreen state={live({ reveals, results: { ...results, rank: null } })} />);
+    expect(screen.queryByText(/kişiden/)).toBeNull();
+  });
   it("not live: coming soon, no start button", () => {
     render(<StartScreen state={{ status: "not_live", date: "2026-12-07" }} />);
     expect(screen.getByText(strings.yakinda)).toBeTruthy();

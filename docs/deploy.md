@@ -64,7 +64,7 @@ npx supabase db push --remote
 - `supabase login` opens a browser window. Approve it.
 - `supabase link` asks for the database password you saved in step 2.
 - `--remote` matters: this version of the Supabase tool (3.x) aims at the local Docker copy by default. The first line it prints names the target; it must say your project, not `local stack`.
-- `--dry-run` only lists what would be applied: migrations `0001` to `0004`. Then run the real `db push --remote`, answer `Y`, and it should end without errors.
+- `--dry-run` only lists what would be applied: migrations `0001` to `0005`. Then run the real `db push --remote`, answer `Y`, and it should end without errors.
 
 If `db push` reports an error, copy the message and do not continue until it is resolved.
 
