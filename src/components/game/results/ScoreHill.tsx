@@ -2,7 +2,7 @@ import { useId } from "react";
 import { strings } from "@/lib/strings";
 import { formatMultiplier } from "@/lib/format";
 import { scoreAxisTicks } from "@/lib/axis";
-import { smoothBins } from "@/lib/hill";
+import { sigmaFor, smoothBins } from "@/lib/hill";
 
 const W = 320;
 const H = 120;
@@ -10,8 +10,8 @@ const pct = (v: number) => `${v.toFixed(2)}%`;
 const r1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 
 /** Line along the top of the hill and the closed area under it, edge to edge. */
-function hillShape(bins: number[]) {
-  const h = smoothBins(bins);
+function hillShape(bins: number[], players: number) {
+  const h = smoothBins(bins, sigmaFor(players));
   const n = h.length;
   const ys = h.map((v) => H - v * H * 0.92);
   const pts = [`0,${r1(ys[0])}`, ...ys.map((y, i) => `${r1(((i + 0.5) / n) * W)},${r1(y)}`), `${W},${r1(ys[n - 1])}`];
@@ -24,7 +24,7 @@ type Props = { bins: number[] | null; youPos: number; score: number; players: nu
 export function ScoreHill({ bins, youPos, score, players }: Props) {
   const clipId = `better-${useId().replace(/:/g, "")}`;
   const you = Math.round(Math.min(1, Math.max(0, youPos)) * 10000) / 10000;
-  const shape = bins && bins.length > 0 ? hillShape(bins) : null;
+  const shape = bins && bins.length > 0 ? hillShape(bins, players) : null;
   const axis = scoreAxisTicks();
   const last = axis.length - 1;
   const label = strings.hillAriaDay.replace("{n}", players.toLocaleString("tr-TR")).replace("{s}", formatMultiplier(score));

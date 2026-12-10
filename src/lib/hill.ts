@@ -1,24 +1,29 @@
 // Pure helpers for the hill chart: smoothing the guess bins into a hill and turning it into an SVG path.
 
-/** Under this many guesses/players there is no hill, only dots. */
-export const HILL_MIN_GUESSES = 10;
-
 const SIGMA = 1.5;
-const RADIUS = 4;
+
+/**
+ * How widely to smooth, in bins. The curve is always shown (owner, Chat 10), so with only a few guesses each one is
+ * spread wider: one guess becomes a soft bell instead of a spike. From about 16 guesses on it is the normal 1.5.
+ */
+export function sigmaFor(count: number): number {
+  return Math.max(SIGMA, 6 / Math.sqrt(Math.max(1, count)));
+}
 
 /** Gaussian-smooth the bins (edges are renormalised so they don't dip), then scale so the tallest is 1. */
-export function smoothBins(bins: number[]): number[] {
+export function smoothBins(bins: number[], sigma = SIGMA): number[] {
   const n = bins.length;
   if (n === 0) return [];
+  const radius = Math.ceil(3 * sigma);
   const kernel: number[] = [];
-  for (let k = -RADIUS; k <= RADIUS; k++) kernel.push(Math.exp(-(k * k) / (2 * SIGMA * SIGMA)));
+  for (let k = -radius; k <= radius; k++) kernel.push(Math.exp(-(k * k) / (2 * sigma * sigma)));
   const out = bins.map((_, i) => {
     let sum = 0;
     let weight = 0;
-    for (let k = -RADIUS; k <= RADIUS; k++) {
+    for (let k = -radius; k <= radius; k++) {
       const j = i + k;
       if (j < 0 || j >= n) continue;
-      const w = kernel[k + RADIUS];
+      const w = kernel[k + radius];
       sum += bins[j] * w;
       weight += w;
     }

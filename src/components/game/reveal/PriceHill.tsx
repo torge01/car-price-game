@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { strings } from "@/lib/strings";
 import { formatShortTL, formatTL } from "@/lib/format";
-import { HILL_MIN_GUESSES, smoothBins } from "@/lib/hill";
+import { sigmaFor, smoothBins } from "@/lib/hill";
 import { GUESS_AXIS_FACTOR } from "@/lib/histogram";
 import { useCountUp } from "../results/useCountUp";
 
@@ -39,8 +39,8 @@ export function PriceHill({ price, guess, bins, dots, youPos, total, rank }: Pro
   // Hill: smooth all bins, keep the ones inside the window, rescale so the tallest visible point touches the top.
   let line: string | null = null;
   let area: string | null = null;
-  if (total >= HILL_MIN_GUESSES && bins.length > 0) {
-    const h = smoothBins(bins);
+  if (bins.length > 0) {
+    const h = smoothBins(bins, sigmaFor(total));
     const pts = h.map((v, i) => ({ c: (i + 0.5) / h.length, v })).filter((pt) => pt.c >= lo && pt.c <= 1 - lo);
     const peak = Math.max(...pts.map((pt) => pt.v));
     if (pts.length > 1 && peak > 0) {
@@ -78,7 +78,7 @@ export function PriceHill({ price, guess, bins, dots, youPos, total, rank }: Pro
             </>
           )}
         </svg>
-        {/* Without a hill (few guesses yet) the closer-than-you band is a strip on the base line. */}
+        {/* Fallback if there is nothing to draw: the closer-than-you band as a strip on the base line. */}
         {!area && x !== 50 && (
           <div className="band absolute bottom-0 h-2 -translate-y-px rounded-full bg-indigo-600/40"
             style={{ left: `${p2(50 - bandHalf)}%`, width: `${p2(2 * bandHalf)}%` }} />

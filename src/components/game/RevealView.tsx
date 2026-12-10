@@ -49,7 +49,7 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
           </p>
         </section>
 
-        {total > 1 && (
+        {total >= 1 && (
           <PriceHill price={price} guess={guess} bins={histogram.bins} dots={histogram.dots} youPos={histogram.youPos} total={total} rank={rank} />
         )}
         {total > 1 && rank !== null && (

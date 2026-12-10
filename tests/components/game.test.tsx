@@ -147,23 +147,25 @@ describe("Game", () => {
     expect(screen.getByText(/40 kişiden/)).toBeTruthy();
     expect(document.querySelector('path.hill')).toBeTruthy();
   });
-  it('only player: no chart and no rank', async () => {
-    const solo = { ...reveal(1, 850000, 800000, 1.06), rank: null, histogram: { bins: new Array(40).fill(0), dots: [0.47], youPos: 0.47, total: 1 } };
+  it('only player: the curve still shows, but no rank', async () => {
+    const one = new Array(40).fill(0); one[18] = 1;
+    const solo = { ...reveal(1, 850000, 800000, 1.06), rank: null, histogram: { bins: one, dots: [0.47], youPos: 0.47, total: 1 } };
     vi.stubGlobal('fetch', respond(200, { reveal: solo, results: null }));
     render(<Game initial={live()} />);
     guess('800000');
     await screen.findByText(strings.priceLabel);
-    expect(document.querySelector('svg')).toBeNull();
+    expect(document.querySelector('path.hill')).toBeTruthy();
     expect(screen.queryByText(/kişiden/)).toBeNull();
     expect(screen.getByText(/%6 az/)).toBeTruthy();
   });
-  it('quiet car: dots and band but no hill', async () => {
-    const quiet = { ...reveal(1, 850000, 800000, 1.06), histogram: { bins: new Array(40).fill(0), dots: [0.3, 0.47, 0.6], youPos: 0.47, total: 3 } };
+  it('quiet car: three guesses still make a curve, with dots and the band', async () => {
+    const three = new Array(40).fill(0); three[12] = 1; three[18] = 1; three[24] = 1;
+    const quiet = { ...reveal(1, 850000, 800000, 1.06), histogram: { bins: three, dots: [0.3, 0.47, 0.6], youPos: 0.47, total: 3 } };
     vi.stubGlobal('fetch', respond(200, { reveal: quiet, results: null }));
     render(<Game initial={live()} />);
     guess('800000');
     await screen.findByText(strings.priceLabel);
-    expect(document.querySelector('path.hill')).toBeNull();
+    expect(document.querySelector('path.hill')).toBeTruthy();
     expect(document.querySelectorAll('.dot')).toHaveLength(3);
     expect(document.querySelector('.band')).toBeTruthy();
     expect(captions(strings.bandCaptionCar)).toHaveLength(1);
@@ -176,12 +178,13 @@ describe("Game", () => {
     await screen.findByText(strings.priceLabel);
     expect(captions(strings.bandCaptionCar)).toHaveLength(0);
   });
-  it('results, quiet day: your pin, but no hill and no caption', () => {
-    const quiet = { ...results, players: 5, histogram: { ...results.histogram, bins: new Array(40).fill(0), youPos: 0.3 } };
+  it('results, quiet day: five players still make a curve, with your pin and the caption', () => {
+    const five = new Array(30).fill(0); [2, 5, 9, 9, 14].forEach((b) => five[b]++);
+    const quiet = { ...results, players: 5, histogram: { bins: five, youPos: 0.3 } };
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: quiet })} />);
-    expect(document.querySelector('path.hill')).toBeNull();
+    expect(document.querySelector('path.hill')).toBeTruthy();
     expect(document.querySelector('.you')).toBeTruthy();
-    expect(captions(strings.bandCaptionDay)).toHaveLength(0);
+    expect(captions(strings.bandCaptionDay)).toHaveLength(1);
   });
   it('results, best score: no caption', () => {
     const best = { ...results, players: 5, histogram: { ...results.histogram, bins: new Array(40).fill(0), youPos: 0 } };
@@ -212,10 +215,11 @@ describe("Game", () => {
     expect(screen.getAllByText(/%6 az/).length).toBe(3);
     expect(screen.getByRole('link', { name: strings.anaSayfa }).getAttribute('href')).toBe('/');
   });
-  it('results, only player: no chart and no rank', () => {
-    const solo = { ...results, rank: null, players: 1 };
+  it('results, only player: the curve still shows, but no rank', () => {
+    const one = new Array(30).fill(0); one[7] = 1;
+    const solo = { ...results, rank: null, players: 1, histogram: { bins: one, youPos: 0.25 } };
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: solo })} />);
-    expect(document.querySelector('figure')).toBeNull();
+    expect(document.querySelector('path.hill')).toBeTruthy();
     expect(screen.queryByText(/kişiden/)).toBeNull();
   });
   it('the game name in the top bar links home', () => {

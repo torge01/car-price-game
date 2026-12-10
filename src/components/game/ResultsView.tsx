@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { DayResults } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { formatMiss, formatMultiplier } from "@/lib/format";
-import { HILL_MIN_GUESSES } from "@/lib/hill";
 import { RankLine } from "./RankLine";
 import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
@@ -48,11 +47,9 @@ export function ResultsView({ date, results, celebrate = false }: { date: string
 
           <Countdown variant="tiles" className="fx-rise" />
 
-          {players > 1 && (
-            <div className={`${card} flex min-h-40 flex-1 px-3 py-2.5 lg:px-5 lg:py-4`} style={delay(240)}>
-              <ScoreHill bins={players >= HILL_MIN_GUESSES ? histogram.bins : null} youPos={histogram.youPos} score={results.score} players={players} />
-            </div>
-          )}
+          <div className={`${card} flex min-h-40 flex-1 px-3 py-2.5 lg:px-5 lg:py-4`} style={delay(240)}>
+            <ScoreHill bins={histogram.bins} youPos={histogram.youPos} score={results.score} players={players} />
+          </div>
         </section>
 
         <section className="flex flex-col gap-2 lg:min-h-0 lg:gap-5" aria-label={strings.carsSection}>
