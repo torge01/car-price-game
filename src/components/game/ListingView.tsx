@@ -60,11 +60,6 @@ export function ListingView({ car }: { car: PublicCar }) {
             ))}
         </tbody>
       </table>
-      {car.description && (
-        <p className="mx-4 my-2 rounded-lg bg-neutral-50 px-2.5 py-2 text-xs leading-snug text-neutral-600 whitespace-pre-line break-words">
-          {car.description}
-        </p>
-      )}
     </article>
   );
 }

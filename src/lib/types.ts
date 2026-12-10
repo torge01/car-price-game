@@ -9,17 +9,17 @@ export type CarSpecs = {
 export type PublicCar = {
   id: string; position: number; title: string; city: string | null;
   district: string | null; listedOn: string | null; specs: CarSpecs;
-  description: string; photos: string[]; // public URLs, in order
+  photos: string[]; // public URLs, in order
 };
 export type GuessHistogram = { bins: number[]; dots: number[] | null; youPos: number; total: number };
 export type CarReveal = {
   carId: string; price: number; guess: number; multiplier: number;
-  histogram: GuessHistogram; closerThanPct: number | null;
+  histogram: GuessHistogram; rank: number | null;
 };
 export type DayResults = {
-  score: number; betterThanPct: number | null; players: number;
+  score: number; rank: number | null; players: number;
   histogram: { bins: number[]; youPos: number };
-  perCar: { position: number; title: string; multiplier: number }[];
+  perCar: { position: number; title: string; multiplier: number; guess: number; price: number }[];
 };
 export type TodayState =
   | { status: 'not_live'; date: string }

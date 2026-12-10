@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function RevealView({ reveal, runningScore, isLast, onNext }: Props) {
-  const { price, guess, multiplier, histogram, closerThanPct } = reveal;
+  const { price, guess, multiplier, histogram, rank } = reveal;
   return (
     <div>
       <div className="px-4 py-3.5 text-center">
@@ -38,10 +38,11 @@ export function RevealView({ reveal, runningScore, isLast, onNext }: Props) {
         rightLabel={formatShortTL(price * 10)}
       />
       <div className="flex justify-around px-4 py-3 text-center text-xs text-neutral-500">
-        {closerThanPct !== null && (
+        {rank !== null && (
           <div>
-            <b className="block text-lg text-neutral-900">%{closerThanPct}</b>
-            {strings.closerThan}
+            <b className="block text-lg text-neutral-900">
+              {strings.rankLine.replace("{n}", String(histogram.total)).replace("{rank}", String(rank))}
+            </b>
           </div>
         )}
         <div>

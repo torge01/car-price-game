@@ -65,6 +65,7 @@ describe('getTodayState', () => {
     if (state.status !== 'live') return;
     expect(state.cars.map((c) => c.id)).toEqual(ids);
     expect(state.cars.map((c) => c.position)).toEqual([1, 2, 3, 4, 5]);
+    for (const car of state.cars) expect(car).not.toHaveProperty('description');
     expect(state.cars[0].photos[0]).toMatch(/^https?:\/\/.*\/photos\/test\/car1\.webp$/);
     const json = JSON.stringify(state);
     expect(json).not.toContain('"price"');
@@ -120,21 +121,21 @@ describe('submitGuess', () => {
     for (const price of PRICES) expect(json).not.toContain(String(price));
   });
 
-  it('computes closerThanPct against other players only', async () => {
+  it('rank counts other players at least as close as you', async () => {
     const [c1] = await seedDay(db, date, PRICES);
-    // multipliers vs 1_650_000: 1.05, 1.5, 2
-    for (const g of [1_650_000 * 1.05, 1_650_000 * 1.5, 1_650_000 * 2]) {
+    // vs 1_650_000: better (x1.05), equal (same guess as the player), worse (x1.5)
+    for (const g of [1_650_000 * 1.05, 1_400_000, 1_650_000 * 1.5]) {
       expectOk(await submitGuess(db, randomUUID(), c1, Math.round(g), now));
     }
     const r = expectOk(await submitGuess(db, randomUUID(), c1, 1_400_000, now));
-    expect(r.reveal.closerThanPct).toBe(67);
+    expect(r.reveal.rank).toBe(3);
     expect(r.reveal.histogram.total).toBe(4);
   });
 
-  it('closerThanPct is null for the first player', async () => {
+  it('rank is null for the first player', async () => {
     const [c1] = await seedDay(db, date, PRICES);
     const r = expectOk(await submitGuess(db, randomUUID(), c1, 1_400_000, now));
-    expect(r.reveal.closerThanPct).toBeNull();
+    expect(r.reveal.rank).toBeNull();
   });
 
   it('is idempotent: a second guess returns the first reveal and stores one row', async () => {
@@ -173,7 +174,7 @@ describe('submitGuess', () => {
 });
 
 describe('day results', () => {
-  it('after guessing all 5: score, players (finished only) and betterThanPct (others finished)', async () => {
+  it('after guessing all 5: score, players (finished only), rank and per-car guess/price', async () => {
     const ids = await seedDay(db, date, PRICES);
     const a = randomUUID(), b = randomUUID(), c = randomUUID();
     // B finishes with a poor score (guesses 3x too high), C only half-finishes.
@@ -191,7 +192,9 @@ describe('day results', () => {
     expect(res).not.toBeNull();
     expect(res.score).toBeCloseTo(dailyScore(mults), 6);
     expect(res.players).toBe(2); // A and B; C unfinished
-    expect(res.betterThanPct).toBe(100); // B (x3) is worse than A
+    expect(res.rank).toBe(1); // B (x3) is worse than A: players 2 - worse 1
+    expect(res.perCar.map((p) => p.guess)).toEqual(guesses);
+    expect(res.perCar.map((p) => p.price)).toEqual(PRICES);
     expect(res.perCar.map((p) => p.position)).toEqual([1, 2, 3, 4, 5]);
     expect(res.perCar[0].multiplier).toBeCloseTo(mults[0], 6);
     expect(res.histogram.bins.reduce((s, n) => s + n, 0)).toBe(2);
@@ -208,12 +211,12 @@ describe('day results', () => {
     expect(await getDayResults(db, p, date)).toBeNull();
   });
 
-  it('betterThanPct is null when nobody else finished', async () => {
+  it('rank is null when nobody else finished', async () => {
     const ids = await seedDay(db, date, PRICES);
     const a = randomUUID();
     let last;
     for (let i = 0; i < 5; i++) last = expectOk(await submitGuess(db, a, ids[i], PRICES[i], now));
-    expect(last!.results!.betterThanPct).toBeNull();
+    expect(last!.results!.rank).toBeNull();
     expect(last!.results!.players).toBe(1);
   });
 
@@ -341,7 +344,7 @@ describe('scale: more rows than the API returns per request (max_rows = 1000)', 
     expect(h.dots).toBeNull();
     expect(h.bins).toEqual(buildGuessHistogram([...guesses, 1_400_000], a, 1_400_000).bins);
     const mine = multiplier(1_400_000, a);
-    expect(res.reveal.closerThanPct).toBe(Math.round((100 * guesses.filter((g) => multiplier(g, a) > mine).length) / 1050));
+    expect(res.reveal.rank).toBe(guesses.filter((g) => multiplier(g, a) <= mine).length + 1);
   });
 
   it('day results count all 1,051 finished players for a late finisher', async () => {
@@ -368,7 +371,7 @@ describe('scale: more rows than the API returns per request (max_rows = 1000)', 
     expect(res!.players).toBe(1051);
     expect(res!.histogram.bins.reduce((s, n) => s + n, 0)).toBe(1051);
     expect(res!.histogram.bins).toEqual(binCounts([...scores, myScore].map(scorePosition), SCORE_BINS));
-    expect(res!.betterThanPct).toBe(Math.round((100 * scores.filter((s) => s > myScore).length) / 1050));
+    expect(res!.rank).toBe(scores.filter((s) => s <= myScore).length + 1);
 
     const state = await getTodayState(db, me, now);
     expect(state.status === 'live' && state.results).toEqual(res);

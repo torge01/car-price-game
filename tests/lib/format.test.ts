@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   formatThousands, formatTL, formatMultiplier, formatShortTL, formatTurkishDate,
-  parseTLInput, MIN_GUESS, MAX_GUESS,
+  parseTLInput, formatMiss, MIN_GUESS, MAX_GUESS,
 } from '@/lib/format';
 
 describe('formatting', () => {
@@ -85,5 +85,17 @@ describe("formatGuessInput", () => {
     let v = "";
     for (const ch of "1.500.000") v = formatGuessInput(v + ch);
     expect(v).toBe("1.500.000");
+  });
+});
+
+describe('formatMiss', () => {
+  it('says how far off and which way', () => {
+    expect(formatMiss(620_000, 685_000)).toBe('%9 az');
+    expect(formatMiss(829_000, 685_000)).toBe('%21 fazla');
+  });
+  it('rounds and calls a near-exact guess tam isabet', () => {
+    expect(formatMiss(685_000, 685_000)).toBe('tam isabet');
+    expect(formatMiss(685_400, 685_000)).toBe('tam isabet');
+    expect(formatMiss(2_055_000, 685_000)).toBe('%200 fazla');
   });
 });

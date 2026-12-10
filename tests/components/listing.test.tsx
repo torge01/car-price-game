@@ -16,7 +16,6 @@ function makeCar(over: Partial<PublicCar["specs"]> = {}): PublicCar {
       enginePower: null, drivetrain: null, paintedParts: ["kaput"], changedParts: [],
       damageRecordTL: 18500, sellerType: "Sahibinden", ...over,
     },
-    description: "Temiz araç.",
     photos: ["/a.webp", "/b.webp"],
   };
 }

@@ -11,7 +11,7 @@ export type { Db };
 type Photo = { path: string; width?: number; height?: number };
 type PublicCarRow = {
   id: string; status: string; position: number; title: string; city: string | null;
-  district: string | null; listed_on: string | null; specs: CarSpecs; description: string; photos: Photo[];
+  district: string | null; listed_on: string | null; specs: CarSpecs; photos: Photo[];
 };
 // bigint columns may arrive as strings, hence Number(...) on read.
 type CarStatsRow = {
@@ -21,7 +21,7 @@ type CarStatsRow = {
 type DayStatsRow = { score: number | null; players: number; worse: number; bins: number[] };
 
 // Explicit column list: the `price` column is never selected for player-facing reads.
-const PUBLIC_COLUMNS = 'id, status, position, title, city, district, listed_on, specs, description, photos';
+const PUBLIC_COLUMNS = 'id, status, position, title, city, district, listed_on, specs, photos';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function photoUrl(db: Db, path: string): string {
@@ -37,7 +37,6 @@ function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
     district: r.district,
     listedOn: r.listed_on,
     specs: normalizeSpecs(r.specs),
-    description: r.description,
     photos: (r.photos ?? []).map((p) => photoUrl(db, p.path)),
   };
 }
@@ -52,11 +51,6 @@ async function loadDayCars(db: Db, date: string): Promise<PublicCarRow[]> {
     .order('position');
   if (error) throw error;
   return (data ?? []) as PublicCarRow[];
-}
-
-/** Rounded percentage of `others` that are worse; null when there are no others (as `betterThanPct`). */
-function worsePct(worse: number, others: number): number | null {
-  return others > 0 ? Math.round((worse / others) * 100) : null;
 }
 
 /** Counted in SQL (`car_guess_stats`) so it stays correct past the API row cap. */
@@ -78,7 +72,7 @@ async function buildReveal(db: Db, carId: string, playerId: string): Promise<Car
       youPos: guessPosition(guess, price),
       total: row.total,
     },
-    closerThanPct: worsePct(row.others_worse, row.others),
+    rank: row.others > 0 ? row.others - row.others_worse + 1 : null,
   };
 }
 
@@ -86,7 +80,7 @@ async function buildReveal(db: Db, carId: string, playerId: string): Promise<Car
 export async function getDayResults(db: Db, playerId: string, date: string): Promise<DayResults | null> {
   const [statsRes, carsRes] = await Promise.all([
     db.rpc('day_score_stats', { d: date, p_player: playerId }).single(),
-    db.from('cars').select('id, position, title').eq('play_date', date).eq('status', 'approved').order('position'),
+    db.from('cars').select('id, position, title, price').eq('play_date', date).eq('status', 'approved').order('position'),
   ]);
   if (statsRes.error) throw statsRes.error;
   if (carsRes.error) throw carsRes.error;
@@ -96,22 +90,29 @@ export async function getDayResults(db: Db, playerId: string, date: string): Pro
   const cars = carsRes.data ?? [];
   const guessRes = await db
     .from('guesses')
-    .select('car_id, multiplier')
+    .select('car_id, multiplier, guess')
     .eq('player_id', playerId)
     .in('car_id', cars.map((c) => c.id as string));
   if (guessRes.error) throw guessRes.error;
-  const byCar = new Map((guessRes.data ?? []).map((g) => [g.car_id as string, g.multiplier as number]));
+  const byCar = new Map(
+    (guessRes.data ?? []).map((g) => [g.car_id as string, { multiplier: g.multiplier as number, guess: Number(g.guess) }]),
+  );
 
   return {
     score: stats.score,
-    betterThanPct: worsePct(stats.worse, stats.players - 1),
+    rank: stats.players > 1 ? stats.players - stats.worse : null,
     players: stats.players,
     histogram: { bins: stats.bins, youPos: scorePosition(stats.score) },
-    perCar: cars.map((c) => ({
-      position: c.position as number,
-      title: c.title as string,
-      multiplier: byCar.get(c.id as string) ?? 1,
-    })),
+    perCar: cars.map((c) => {
+      const mine = byCar.get(c.id as string);
+      return {
+        position: c.position as number,
+        title: c.title as string,
+        multiplier: mine?.multiplier ?? 1,
+        guess: mine?.guess ?? 0,
+        price: Number(c.price),
+      };
+    }),
   };
 }
 

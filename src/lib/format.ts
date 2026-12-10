@@ -1,3 +1,5 @@
+import { strings } from "@/lib/strings";
+
 export const MIN_GUESS = 1_000;
 export const MAX_GUESS = 10_000_000_000;
 
@@ -85,4 +87,11 @@ export function formatGuessInput(raw: string): string {
         [3, 4].includes(groups[groups.length - 1].length));
   if (!grouped) return raw;
   return formatThousands(Number(s.replace(/\./g, "")));
+}
+
+/** How far a guess was from the price, and which way: "%9 az", "%21 fazla" or "tam isabet". */
+export function formatMiss(guess: number, price: number): string {
+  const pct = Math.round((Math.abs(guess - price) / price) * 100);
+  if (pct === 0) return strings.exactHit;
+  return (guess < price ? strings.missLow : strings.missHigh).replace("{n}", String(pct));
 }

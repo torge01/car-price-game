@@ -125,7 +125,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
 
   const preview: PublicCar = {
     id: car.id, position: Number(position) || 1, title, city: strOrNull(city), district: strOrNull(district),
-    listedOn: strOrNull(listedOn), specs: specsObj(), description, photos: photos.map((p) => p.url),
+    listedOn: strOrNull(listedOn), specs: specsObj(), photos: photos.map((p) => p.url),
   };
 
   const fail = (lines: string[]) => setMessage({ kind: "error", lines });

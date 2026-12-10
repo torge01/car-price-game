@@ -61,11 +61,11 @@ export function ResultsView({ date, results }: { date: string; results: DayResul
       <div className="px-4 py-3.5 text-center">
         <div className="text-[13px] text-neutral-500">{strings.dailyScore}</div>
         <div className="my-0.5 text-[26px] font-extrabold">{formatMultiplier(results.score)}</div>
-        {results.betterThanPct !== null && (
+        {results.rank !== null && (
           <div className="text-[13px] text-neutral-500">
-            {strings.betterThanLine
+            {strings.rankLine
               .replace("{n}", results.players.toLocaleString("tr-TR"))
-              .replace("{pct}", String(results.betterThanPct))}
+              .replace("{rank}", String(results.rank))}
           </div>
         )}
       </div>

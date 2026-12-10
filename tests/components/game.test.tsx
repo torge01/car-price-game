@@ -16,22 +16,22 @@ const specs = {
 };
 const car = (n: number): PublicCar => ({
   id: `car-${n}`, position: n, title: `Test Araba ${n}`, city: "İstanbul", district: null,
-  listedOn: null, specs, description: "", photos: [],
+  listedOn: null, specs, photos: [],
 });
 const cars = [1, 2, 3].map(car);
 
 const reveal = (n: number, price: number, guess: number, m: number): CarReveal => ({
   carId: `car-${n}`, price, guess, multiplier: m,
   histogram: { bins: new Array(20).fill(1), dots: null, youPos: 0.46, total: 40 },
-  closerThanPct: 71,
+  rank: 12,
 });
 const results: DayResults = {
-  score: 1.31, betterThanPct: 78, players: 2418,
+  score: 1.31, rank: 523, players: 2418,
   histogram: { bins: new Array(16).fill(2), youPos: 0.15 },
   perCar: [
-    { position: 1, title: "Test Araba 1", multiplier: 1.09 },
-    { position: 2, title: "Test Araba 2", multiplier: 1.18 },
-    { position: 3, title: "Test Araba 3", multiplier: 1.62 },
+    { position: 1, title: "Test Araba 1", multiplier: 1.09, guess: 1, price: 1 },
+    { position: 2, title: "Test Araba 2", multiplier: 1.18, guess: 1, price: 1 },
+    { position: 3, title: "Test Araba 3", multiplier: 1.62, guess: 1, price: 1 },
   ],
 };
 const live = (over: Partial<Extract<TodayState, { status: "live" }>> = {}): TodayState => ({
@@ -68,7 +68,7 @@ describe("Game", () => {
     guess("1400000");
     await waitFor(() => expect(screen.getByText("1.650.000 TL")).toBeTruthy());
     expect(screen.getAllByText("×1,18").length).toBeGreaterThan(0);
-    expect(screen.getByText(/%71/)).toBeTruthy();
+    expect(screen.getByText("40 kişiden 12. oldun")).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/guess");
     expect(JSON.parse(init.body)).toEqual({ carId: "car-1", guess: 1400000 });
@@ -77,13 +77,13 @@ describe("Game", () => {
     expect(screen.getByText("Test Araba 2")).toBeTruthy();
   });
 
-  it("hides the closer-than line when closerThanPct is null", async () => {
-    const r = { ...reveal(1, 1650000, 1400000, 1.18), closerThanPct: null };
+  it("hides the rank line when rank is null", async () => {
+    const r = { ...reveal(1, 1650000, 1400000, 1.18), rank: null };
     vi.stubGlobal("fetch", respond(200, { reveal: r, results: null }));
     render(<Game initial={live()} />);
     guess("1400000");
     await waitFor(() => expect(screen.getByText("1.650.000 TL")).toBeTruthy());
-    expect(screen.queryByText(new RegExp(strings.closerThan))).toBeNull();
+    expect(screen.queryByText(/kişiden/)).toBeNull();
   });
 
   it("shows 'Sonucu gör' after the last car and then the results", async () => {
@@ -134,15 +134,15 @@ describe("Game", () => {
     const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
     render(<Game initial={live({ reveals: all, results })} />);
     expect(screen.getByText("×1,31")).toBeTruthy();
-    expect(screen.getByText(/%78/)).toBeTruthy();
+    expect(screen.getByText("2.418 kişiden 523. oldun")).toBeTruthy();
     expect(screen.getByRole("button", { name: strings.paylas })).toBeTruthy();
     expect(screen.getByText("×1,62")).toBeTruthy();
   });
 
-  it("shows the better-than sentence without a number suffix", () => {
+  it("shows the rank line", () => {
     const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
     render(<Game initial={live({ reveals: all, results })} />);
-    expect(screen.getByText("Bugün 2.418 kişi oynadı · %78 oyuncudan daha iyisin")).toBeTruthy();
+    expect(screen.getByText("2.418 kişiden 523. oldun")).toBeTruthy();
   });
 
   it("refreshes once when the countdown reaches zero", () => {
@@ -163,9 +163,9 @@ describe("Game", () => {
     }
   });
 
-  it("hides the better-than line when betterThanPct is null", () => {
+  it("hides the rank line when rank is null", () => {
     const all = [reveal(1, 1, 1, 1.09), reveal(2, 1, 1, 1.18), reveal(3, 1, 1, 1.62)];
-    render(<Game initial={live({ reveals: all, results: { ...results, betterThanPct: null } })} />);
-    expect(screen.queryByText(/%78/)).toBeNull();
+    render(<Game initial={live({ reveals: all, results: { ...results, rank: null } })} />);
+    expect(screen.queryByText(/kişiden/)).toBeNull();
   });
 });

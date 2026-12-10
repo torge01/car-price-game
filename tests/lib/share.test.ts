@@ -4,10 +4,10 @@ import type { DayResults } from "@/lib/types";
 
 const results = (ms: number[], score: number): DayResults => ({
   score,
-  betterThanPct: 78,
+  rank: 22,
   players: 100,
   histogram: { bins: [], youPos: 0.2 },
-  perCar: ms.map((multiplier, i) => ({ position: i + 1, title: `Araba ${i + 1}`, multiplier })),
+  perCar: ms.map((multiplier, i) => ({ position: i + 1, title: `Araba ${i + 1}`, multiplier, guess: 1, price: 1 })),
 });
 
 describe("shareText", () => {
