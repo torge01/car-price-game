@@ -2,9 +2,9 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-10; Chat 5 built on `chat5-redesign`, not merged)
+## Where things stand (2026-12-10; Chat 5 live)
 
-- `main` is Chat 4 (live, one squash commit; all 14 plan tasks built and reviewed, 337 tests at that point). Chat 5 (the redesign) waits on branch `chat5-redesign`: 388 tests, lint, build and e2e green.
+- `main` is Chat 5 (the redesign), live since 2026-12-10: 388 tests, lint, build and e2e green. Chat 4 is the commit before it.
 - Design: `docs/superpowers/specs/2026-12-07-car-price-game-design.md`
 - Plan: `docs/superpowers/plans/2026-12-07-car-price-game.md`
 - Build ledger (every ruling, every deferred minor): `docs/superpowers/build-log.md`
@@ -52,9 +52,9 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
-## Chat 5 — Redesign from friends' feedback: DONE, not merged or deployed yet (2026-12-10)
+## Chat 5 — Redesign from friends' feedback: DONE and live (2026-12-10)
 
-- Status: built on branch `chat5-redesign`, not merged or deployed yet.
+- Status: live on 2026-12-10. Migration 0005 was pushed to the live database first, then `main` was moved forward to the branch (pull request torge01/car-price-game#1, marked merged). Live check: start screen at `/`, game at `/oyna`, no seller description in the page.
 - Spec: `docs/superpowers/specs/2026-12-09-redesign-design.md`; plan: `docs/superpowers/plans/2026-12-09-redesign.md`.
 - Why: friends found the game crowded (nobody reads the seller's description), had no way back after finishing, didn't understand the chart after a guess, disliked the green, and the shared squares meant nothing to others. The game was also held to phone width.
 - What changed:
