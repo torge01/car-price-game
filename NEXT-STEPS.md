@@ -63,12 +63,13 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
-## Chat 12 — New texts, dark guess screen with gearbox: on preview, NOT live (2026-12-12)
+## Chat 12 — New texts, dark screens, gearbox, results show: DONE and live (2026-12-12)
 
 - Branch `texts-otosarraf`. Owner's texts (list with contexts: `docs/text-review.md`): title "¿Kaça Gider?", button "Kaça Gider", share text without the colour key, "Eğlenceyi Yay", "Günün Galerisini Gez", "Sonraki İlan →", "Piyasa Bilgini Gör", chart captions, etc.
 - v0 workflow now: owner designs in v0 with the prompts in `docs/design-prompts.md`; v0 saves to the private design repo `torge01/car-price-game-design` (branch per screen). Claude reads that branch and ports it. Don't connect v0 to the game repo.
 - Ported from `v0/guess-screen-gearbox`: dark guess screen (ListingView, PhotoGallery, GuessBox restyled; details count up), dark top bar on every game screen with a bronze gate shifter (`src/components/game/guess/GateShifter.tsx`, gear = car number, plate heats in 4th/5th), a rev bar along the top edge, a blinking "SLOW DOWN" sign in 5th gear, cool-down after the last guess. Top bar is now 4rem (`--topbar-h`). v0's display font for gear numbers replaced by Arial (owner rule).
 - Also ported (same v0 branch, commits up to ce70431): answer card (price and guess on a dashed line, miss chip with a mini speedometer, sparks on a spot-on guess; v0 drew the page light, owner asked for it dark), dark "Kim ne kadar yaklaştı?" chart, dark results screen (rows land one by one, best car shake + sparks + "En iyi" + chime, drumroll, score card with banter stamp "Motor Boğuldu!" / "İlanları senin koymadığına emin miyiz?" for the top 10%, gold gauge, CSS confetti). The show plays only right after the last car; later visits show everything at once.
+- Home date line "12.12.2026 · Yarış #03" (race = days since FIRST_RACE_DAY 2026-12-10, in `src/lib/format.ts`); share text first line the same. A lone player (no rank) gets the top-10% stamp.
 - v0 left the results score chart as a placeholder; the game's own score chart stays there, recoloured dark.
 
 ## Chat 11 — Start-screen photomosaic: DONE and live (2026-12-11)
