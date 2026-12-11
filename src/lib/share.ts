@@ -1,4 +1,4 @@
-import { formatMultiplier, formatTurkishDate } from "@/lib/format";
+import { formatDotDate, formatMultiplier } from "@/lib/format";
 import { strings } from "@/lib/strings";
 import type { DayResults } from "@/lib/types";
 
@@ -16,7 +16,7 @@ export function shareText(date: string, results: DayResults, siteUrl: string): s
     .map((c) => square(c.multiplier))
     .join("");
   return [
-    `🚗 ${strings.appName} · ${formatTurkishDate(date)}`,
+    `🚗 ${strings.appName} · ${formatDotDate(date)}`,
     strings.shareScore.replace("{s}", formatMultiplier(results.score)),
     "",
     squares,

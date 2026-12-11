@@ -13,7 +13,7 @@ const results = (ms: number[], score: number): DayResults => ({
 describe("shareText", () => {
   it("builds the share text in the owner's wording", () => {
     const text = shareText("2026-12-07", results([1.09, 1.18, 1.62, 1.25, 2.4], 1.41), "https://example.com");
-    expect(text).toBe("🚗 ¿Kaça Gider? · 7 Aralık\nSkorum: ×1,41\n\n🟩🟨🟧🟨🟥\n\nSen kaç yapacaksın?\nhttps://example.com");
+    expect(text).toBe("🚗 ¿Kaça Gider? · 07.12.2026\nSkorum: ×1,41\n\n🟩🟨🟧🟨🟥\n\nSen kaç yapacaksın?\nhttps://example.com");
   });
   it("uses the thresholds 1.15 / 1.5 / 2 inclusively", () => {
     const text = shareText("2026-12-07", results([1.15, 1.5, 2, 2.01, 1], 1.5), "https://x.y");
