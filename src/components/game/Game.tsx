@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CarReveal, DayResults, TodayState } from "@/lib/types";
 import { strings } from "@/lib/strings";
-import { formatTurkishDate } from "@/lib/format";
+import { formatDotDate, raceNumber } from "@/lib/format";
 import { ListingView } from "./ListingView";
 import { GuessBox } from "./GuessBox";
 import { RevealView } from "./RevealView";
@@ -90,7 +90,7 @@ export function Game({ initial }: { initial: TodayState }) {
   } else if (shownResults) {
     body = (
       <>
-        <TopBar label={formatTurkishDate(live.date)} gear={null} />
+        <TopBar label={`${formatDotDate(live.date)} · ${strings.race} ${raceNumber(live.date)}`} gear={null} />
         <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} />
       </>
     );

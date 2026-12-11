@@ -25,7 +25,9 @@ export function TopBar({ label, gear, cooling = false }: Props) {
   const g = gear === null ? null : Math.min(Math.max(gear, 1), 5);
   const split = strings.appName.lastIndexOf(strings.appNameAccent);
   return (
-    <header className="relative z-20 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-hairline bg-night/85 px-4 text-white backdrop-blur-md">
+    // Without a shifter (results), the label sits on the right, as in v0's results header, so a long date line fits.
+    <header className={`relative z-20 grid h-16 shrink-0 items-center gap-3 border-b border-hairline bg-night/85 px-4 text-white backdrop-blur-md ${
+      g === null ? "grid-cols-[auto_1fr]" : "grid-cols-[1fr_auto_1fr]"}`}>
       {g !== null && (
         <div aria-hidden="true" data-rev data-cooling={cooling || undefined} style={{ "--rev": cooling ? 0.03 : REV[g - 1] } as CSSProperties}
           className="pointer-events-none absolute inset-x-0 top-0 h-1">
@@ -38,11 +40,11 @@ export function TopBar({ label, gear, cooling = false }: Props) {
       <Link href="/" className="text-base font-bold tracking-tight">
         {strings.appName.slice(0, split)}<span className="text-yellow-400">{strings.appName.slice(split)}</span>
       </Link>
-      <p className="text-sm font-bold tabular-nums text-indigo-200" aria-live="polite">{label}</p>
-      <div className="flex items-center justify-end gap-2">
+      <p className={`whitespace-nowrap text-sm font-bold tabular-nums text-indigo-200${g === null ? " text-right" : ""}`} aria-live="polite">{label}</p>
+      {g !== null && <div className="flex items-center justify-end gap-2">
         {g === 5 && !cooling && <SlowDownSign />}
         {g !== null && <GateShifter gear={g} heat={cooling ? 0 : PLATE_HEAT[g - 1]} height={56} className="block h-14 w-auto" />}
-      </div>
+      </div>}
     </header>
   );
 }

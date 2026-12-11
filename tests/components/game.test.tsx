@@ -249,6 +249,10 @@ describe("Game", () => {
     expect(document.querySelector('path.hill')).toBeTruthy();
     expect(screen.queryByText(/kişiden/)).toBeNull();
   });
+  it('results: the top bar shows the date as dd.mm.yyyy and the race number', () => {
+    render(<Game initial={live({ date: '2026-12-12', reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
+    expect(screen.getByText('12.12.2026 · Yarış #03')).toBeTruthy();
+  });
   it('the game name in the top bar links home', () => {
     render(<Game initial={live()} />);
     expect(screen.getByRole('link', { name: strings.appName }).getAttribute('href')).toBe('/');
