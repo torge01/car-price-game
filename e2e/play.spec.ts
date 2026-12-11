@@ -14,10 +14,10 @@ const noHorizontalScroll = async (page: Page) => {
 
 test("play five cars, see results, survive a reload", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Günün Arabalarını Gör" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Günün Galerisini Gez" })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "start");
-  await page.getByRole("link", { name: "Günün Arabalarını Gör" }).click();
+  await page.getByRole("link", { name: "Günün Galerisini Gez" }).click();
   await expect(page).toHaveURL(/\/oyna$/);
   await expect(page.getByText("Araba 1 / 5")).toBeVisible();
   await noHorizontalScroll(page);
@@ -31,7 +31,7 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
     await noHorizontalScroll(page);
     if (i === 0) await shot(page, "reveal");
     const last = i === guesses.length - 1;
-    await page.getByRole("button", { name: last ? "Karneni görüntüle" : "Sonraki araba →" }).click();
+    await page.getByRole("button", { name: last ? "Piyasa Bilgini Gör" : "Sonraki İlan →" }).click();
   }
 
   await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
@@ -57,9 +57,9 @@ test.describe("desktop", () => {
 
   test("desktop: photo and details side by side", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Günün Arabalarını Gör" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Günün Galerisini Gez" })).toBeVisible();
     await shot(page, "start-desktop");
-    await page.getByRole("link", { name: "Günün Arabalarını Gör" }).click();
+    await page.getByRole("link", { name: "Günün Galerisini Gez" }).click();
     await expect(page.getByText("Araba 1 / 5")).toBeVisible();
     await shot(page, "guess-desktop");
 

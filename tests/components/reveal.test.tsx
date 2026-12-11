@@ -37,6 +37,7 @@ describe("answer screen", () => {
     expect(screen.getByText("625 bin")).toBeTruthy();
     expect(screen.getByText("2,5 mn")).toBeTruthy();
     expect(await screen.findByText("7 kişi seni solladı!")).toBeTruthy();
+    expect(screen.getByText("Seni gölgede bırakanlar⛐🥶")).toBeTruthy();
     expect(screen.getByText("Sen · 1 mn")).toBeTruthy();
     expect(document.querySelectorAll(".signal.opacity-20")).toHaveLength(1);
   });
@@ -45,6 +46,6 @@ describe("answer screen", () => {
     render(<RevealView reveal={{ ...reveal(1, 1_000_000, 1_000_000, 1), rank: 1 }} isLast onNext={() => {}} />);
     expect(await screen.findByText("Zirve tektir...")).toBeTruthy();
     expect(screen.getByText(/İlanı sen mi verdin yoksa\?/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Karneni görüntüle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Piyasa Bilgini Gör" })).toBeTruthy();
   });
 });
