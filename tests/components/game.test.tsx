@@ -224,6 +224,11 @@ describe("Game", () => {
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: top })} />);
     expect(screen.getByRole('heading', { name: strings.banterTop })).toBeTruthy();
   });
+  it('results: the only player of the day is first, so gets the top stamp', () => {
+    const solo = { ...results, rank: null, players: 1 };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: solo })} />);
+    expect(screen.getByRole('heading', { name: strings.banterTop })).toBeTruthy();
+  });
   it('results: the best car gets the "En iyi" tag', () => {
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
     const best = screen.getByText('×1,09').closest('li')!;

@@ -20,9 +20,10 @@ import { useCountUp } from "./results/useCountUp";
 // banter stamp, gauge and confetti. On a later visit everything shows at once. Phone: one column; desktop: two.
 const DRUMROLL_MS = 1600;
 
-/** Top 10% of the day's players get the "insider" stamp. */
+/** Top 10% of the day's players get the "insider" stamp. Playing alone (no rank yet) counts as first. */
 export function isTopTier(rank: number | null, players: number) {
-  return rank !== null && rank <= Math.ceil(players * 0.1);
+  if (rank === null) return players <= 1;
+  return rank <= Math.ceil(players * 0.1);
 }
 
 function StalledEngineIcon() {

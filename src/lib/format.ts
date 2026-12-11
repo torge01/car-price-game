@@ -27,6 +27,21 @@ export function formatTurkishDate(isoDate: string): string {
   return `${d} ${MONTHS[m - 1]}`;
 }
 
+/** "2026-12-12" -> "12.12.2026". */
+export function formatDotDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+/** The game's first live day; race #01. */
+export const FIRST_RACE_DAY = "2026-12-10";
+
+/** How many days the game has been live, as "#03" (at least two digits). Day-only dates, so time zones don't matter. */
+export function raceNumber(isoDate: string): string {
+  const days = Math.round((Date.parse(`${isoDate}T00:00:00Z`) - Date.parse(`${FIRST_RACE_DAY}T00:00:00Z`)) / 86_400_000);
+  return `#${String(Math.max(1, days + 1)).padStart(2, "0")}`;
+}
+
 export type ParseResult =
   | { ok: true; value: number }
   | { ok: false; error: "empty" | "invalid" | "too_small" | "too_large" };

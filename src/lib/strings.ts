@@ -9,6 +9,7 @@ export const strings = {
   basla: "Günün Galerisini Gez",
   devamEt: "Devam et",
   readyLine: "Garaj Dolu!",
+  race: "Yarış",
   howTo: ["📷 Showroom'u Gez", "💬 Satış Fiyatını Tahmin Et", "🎯 İlan Fiyatına en çok yaklaşan kazanır!"],
   progressLine: "{done} / {total} araba tahmin edildi",
   sonuclariGor: "Günlük Karnen",

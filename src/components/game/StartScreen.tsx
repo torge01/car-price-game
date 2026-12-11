@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { TodayState } from "@/lib/types";
 import { strings } from "@/lib/strings";
-import { formatMultiplier, formatTurkishDate } from "@/lib/format";
+import { formatDotDate, formatMultiplier, raceNumber } from "@/lib/format";
 import { RankLine } from "./RankLine";
 import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
@@ -33,7 +33,8 @@ export function StartScreen({ state }: { state: TodayState }) {
   if (state.status !== "live") {
     subtitle = strings.yakinda;
   } else {
-    const date = formatTurkishDate(state.date);
+    // "12.12.2026 · Yarış #03"
+    const date = `${formatDotDate(state.date)} · ${strings.race} ${raceNumber(state.date)}`;
     const total = state.cars.length;
     const done = state.reveals.filter((r) => state.cars.some((c) => c.id === r.carId)).length;
     const results = state.results;

@@ -73,4 +73,8 @@ describe("StartScreen", () => {
     render(<StartScreen state={live({ mosaic })} />);
     expect(card().className).not.toContain("opacity-0");
   });
+  it("date line: dd.mm.yyyy and the race number", () => {
+    render(<StartScreen state={live({ date: "2026-12-12" })} />);
+    expect(screen.getByText(`12.12.2026 · Yarış #03 · ${strings.readyLine}`)).toBeTruthy();
+  });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  formatThousands, formatTL, formatMultiplier, formatTurkishDate,
+  formatThousands, formatTL, formatMultiplier, formatTurkishDate, formatDotDate, raceNumber,
   parseTLInput, formatMiss, MIN_GUESS, MAX_GUESS,
 } from '@/lib/format';
 
@@ -15,6 +15,17 @@ describe('formatting', () => {
   it('formats Turkish date', () => {
     expect(formatTurkishDate('2026-12-07')).toBe('7 Aralık');
     expect(formatTurkishDate('2026-01-31')).toBe('31 Ocak');
+  });
+  it('dates as dd.mm.yyyy', () => {
+    expect(formatDotDate('2026-12-12')).toBe('12.12.2026');
+    expect(formatDotDate('2027-01-05')).toBe('05.01.2027');
+  });
+  it('race number: days since the first live day (10 December 2026), two digits', () => {
+    expect(raceNumber('2026-12-10')).toBe('#01');
+    expect(raceNumber('2026-12-12')).toBe('#03');
+    expect(raceNumber('2027-01-09')).toBe('#31');
+    expect(raceNumber('2027-12-10')).toBe('#366');
+    expect(raceNumber('2026-12-01')).toBe('#01');
   });
   it('exposes limits', () => {
     expect(MIN_GUESS).toBe(1_000);
