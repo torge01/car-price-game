@@ -34,12 +34,12 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
     await page.getByRole("button", { name: last ? "Karneni görüntüle" : "Sonraki araba →" }).click();
   }
 
-  await expect(page.getByRole("button", { name: "Eğlenceyi Çoğalt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "results");
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Eğlenceyi Çoğalt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
   await noHorizontalScroll(page);
 
   await page.getByRole("link", { name: "Ana sayfa" }).click();

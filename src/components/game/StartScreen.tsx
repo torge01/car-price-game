@@ -86,7 +86,7 @@ export function StartScreen({ state }: { state: TodayState }) {
     }
   }
 
-  // "OtoSarraf": the accent part in yellow, as on the poster.
+  // "¿Kaça Gider?": the accent part in yellow, as on the poster.
   const split = strings.appName.lastIndexOf(strings.appNameAccent);
   const fade = `pointer-events-none fixed inset-x-0 transition-opacity duration-700 ${shown ? "opacity-100" : "opacity-0"}`;
   return (

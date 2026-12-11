@@ -1,7 +1,7 @@
 export const strings = {
-  appName: "OtoSarraf",
+  appName: "¿Kaça Gider?",
   /** The part of the name shown in yellow on the start screen. */
-  appNameAccent: "Sarraf",
+  appNameAccent: "Gider?",
   tahminEt: "Kaça Gider",
   sonrakiAraba: "Sonraki araba →",
   sen: "Sen",
@@ -13,7 +13,7 @@ export const strings = {
   progressLine: "{done} / {total} araba tahmin edildi",
   sonuclariGor: "Günlük Karnen",
   yakinda: "Galeri Toplanıyor",
-  paylas: "Eğlenceyi Çoğalt",
+  paylas: "Eğlenceyi Yay",
   shareScore: "Skorum: {s}",
   shareAsk: "Sen kaç yapacaksın?",
   errorEmpty: "Bir fiyat gir",
