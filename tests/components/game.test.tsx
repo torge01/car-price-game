@@ -229,6 +229,13 @@ describe("Game", () => {
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: solo })} />);
     expect(screen.getByRole('heading', { name: strings.banterTop })).toBeTruthy();
   });
+  it('results: the score chart "Bugün herkese göre" starts right after the score card reveals', () => {
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
+    const chart = screen.getByRole('region', { name: strings.scoreChartLabel });
+    expect(chart.querySelector('path.hill')).toBeTruthy();
+    expect(chart.querySelector('.chart-wipe')).toBeTruthy();
+    expect(chart.style.getPropertyValue('--chart-delay')).toBe('250ms');
+  });
   it('results: the best car gets the "En iyi" tag', () => {
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
     const best = screen.getByText('×1,09').closest('li')!;

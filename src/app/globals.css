@@ -153,19 +153,20 @@ body {
 .answer-spark { position: absolute; left: 50%; top: 50%; opacity: 0; animation: fx-spark 800ms ease-out both; }
 
 @keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes chart-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes chart-wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -2% -20% 0); } }
 @keyframes chart-pop {
   0% { opacity: 0; scale: 0.6; }
   70% { opacity: 1; scale: 1.06; }
   100% { opacity: 1; scale: 1; }
 }
 /* v0 drew the line with a dash trick; the game's chart stretches its drawing, so the line is wiped in instead. */
-.chart-draw { animation: chart-wipe 1000ms cubic-bezier(0.45, 0, 0.2, 1) both; }
-.chart-fade { animation: chart-fade 600ms ease-out 450ms both; }
-.chart-band { animation: chart-fade 600ms ease-out 900ms both; }
-.chart-dots { animation: chart-fade 400ms ease-out 700ms both; }
-.chart-pin { animation: chart-fade 300ms ease-out 1000ms both; }
-.chart-pop { transform-origin: center bottom; animation: chart-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 1100ms both; }
+/* --chart-delay shifts the whole sequence, e.g. to start the results score chart after the score card reveals. */
+.chart-draw, .chart-wipe { animation: chart-wipe 1000ms cubic-bezier(0.45, 0, 0.2, 1) var(--chart-delay, 0ms) both; }
+.chart-fade { animation: chart-fade 600ms ease-out calc(var(--chart-delay, 0ms) + 450ms) both; }
+.chart-band { animation: chart-fade 600ms ease-out calc(var(--chart-delay, 0ms) + 900ms) both; }
+.chart-dots { animation: chart-fade 400ms ease-out calc(var(--chart-delay, 0ms) + 700ms) both; }
+.chart-pin { animation: chart-fade 300ms ease-out calc(var(--chart-delay, 0ms) + 1000ms) both; }
+.chart-pop { transform-origin: center bottom; animation: chart-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--chart-delay, 0ms) + 1100ms) both; }
 
 /* Results screen (karne): rows land one by one, the best car gets a shake, sparks and a tag, then a drumroll and
    the score. --hero-delay is when the score card reveals; --row-delay is each row's start. */
@@ -263,7 +264,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .answer-rise, .answer-pop, .answer-needle,
-  .chart-draw, .chart-fade, .chart-band, .chart-dots, .chart-pin, .chart-pop,
+  .chart-draw, .chart-wipe, .chart-fade, .chart-band, .chart-dots, .chart-pin, .chart-pop,
   .karne-needle, .karne-arc, .karne-banter, .karne-steam, .karne-hero, .karne-hero-body,
   .karne-row, .karne-fill, .karne-dot, .karne-chip { animation: none; }
   .answer-spark, .karne-hero-wait, .karne-shine-bar, .karne-spark, .karne-confetti { display: none; }

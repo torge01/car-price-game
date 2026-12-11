@@ -78,7 +78,7 @@ export const strings = {
   scoreAndPrice: "Fiyat ve skor",
   bandCaptionDay: "Koyu alandakiler seni solladı",
   hillAriaDay: "{n} oyuncunun skor dağılımı. Senin skorun {s}.",
-  scoreSection: "Skor",
+  scoreChartLabel: "Bugün herkese göre",
   carsSection: "Arabalar",
   anaSayfa: "Ana sayfa",
   // Results banter stamp (owner's texts): top 10% of players vs everyone else.
