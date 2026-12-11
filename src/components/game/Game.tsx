@@ -25,11 +25,11 @@ export function Game({ initial }: { initial: TodayState }) {
 
   if (!live) {
     return (
-      <div className="flex min-h-dvh flex-col bg-white text-slate-900">
-        <TopBar done={0} total={0} label={null} />
+      <div className="flex min-h-dvh flex-col bg-night text-white">
+        <TopBar label={null} gear={null} />
         <div className="mx-auto w-full max-w-md px-4 py-16 text-center">
           <h1 className="text-2xl font-extrabold">{strings.appName}</h1>
-          <p className="mt-3 text-slate-500">{strings.yakinda}</p>
+          <p className="mt-3 text-indigo-200">{strings.yakinda}</p>
         </div>
       </div>
     );
@@ -78,7 +78,8 @@ export function Game({ initial }: { initial: TodayState }) {
     const index = live.cars.findIndex((c) => c.id === showing.carId);
     body = (
       <>
-        <TopBar label={`${strings.carOf} ${index + 1} / ${total}`} done={allReveals.length} total={total} />
+        {/* After the last guess the engine cools down (rev bar drops, plate cools). */}
+        <TopBar label={`${strings.carOf} ${index + 1} / ${total}`} gear={index + 1} cooling={allReveals.length >= total} />
         <RevealView
           reveal={showing}
           isLast={allReveals.length >= total}
@@ -89,24 +90,24 @@ export function Game({ initial }: { initial: TodayState }) {
   } else if (shownResults) {
     body = (
       <>
-        <TopBar label={formatTurkishDate(live.date)} done={total} total={0} />
+        <TopBar label={formatTurkishDate(live.date)} gear={null} />
         <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} />
       </>
     );
   } else if (current) {
     body = (
       <>
-        <TopBar label={`${strings.carOf} ${live.cars.indexOf(current) + 1} / ${total}`} done={allReveals.length} total={total} />
+        <TopBar label={`${strings.carOf} ${live.cars.indexOf(current) + 1} / ${total}`} gear={live.cars.indexOf(current) + 1} />
         <ListingView key={`listing-${current.id}`} car={current}>
-          {error && <p role="alert" className="px-4 pt-2 text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="px-4 pt-2 text-sm font-bold text-yellow-300">{error}</p>}
           <GuessBox key={`guess-${current.id}`} onSubmit={(v) => submit(current.id, v)} disabled={submitting} />
         </ListingView>
       </>
     );
   } else {
     // Every car guessed but no results (e.g. a car was pulled mid-day): nothing left to play.
-    body = <TopBar label={null} done={total} total={total} />;
+    body = <TopBar label={null} gear={null} />;
   }
 
-  return <div className="flex min-h-dvh flex-col bg-white text-slate-900">{body}</div>;
+  return <div className="flex min-h-dvh flex-col bg-night text-white">{body}</div>;
 }

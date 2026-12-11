@@ -1,21 +1,61 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { strings } from "@/lib/strings";
+import { GateShifter } from "./guess/GateShifter";
 
-// h-12 = 3rem, which must match --topbar-h in globals.css (ListingView sizes itself from it).
-export function TopBar({ done, total, label }: { done: number; total: number; label: string | null }) {
+// Dark top bar from the owner's v0 design (branch v0/guess-screen-gearbox): title, "Araba N / 5" and a 5-speed gate
+// shifter, one gear per car. The shifter's plate heats up in 4th and 5th gear, a slow-down sign blinks in 5th, and a
+// thin rev bar along the top edge fills with each gear. After the last guess the engine cools down.
+// h-16 = 4rem, which must match --topbar-h in globals.css (the screens below size themselves from it).
+
+/** How hot the shifter's plate glows, per gear. */
+const PLATE_HEAT = [0, 0, 0, 0.6, 1];
+/** How far the rev bar is filled, per gear. */
+const REV = [0.12, 0.4, 0.6, 0.8, 0.94];
+
+type Props = {
+  label: string | null;
+  /** The current car's gear (1–5), or null for no shifter (results, coming soon). */
+  gear: number | null;
+  /** After the last guess: rev bar drops, plate cools, sign goes out. */
+  cooling?: boolean;
+};
+
+export function TopBar({ label, gear, cooling = false }: Props) {
+  const g = gear === null ? null : Math.min(Math.max(gear, 1), 5);
+  const split = strings.appName.lastIndexOf(strings.appNameAccent);
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900">
-      <Link href="/" className="font-extrabold text-indigo-600">{strings.appName}</Link>
-      {label && <span className="text-slate-500">{label}</span>}
-      {total > 0 ? (
-        <span className="flex gap-1" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => (
-            <span key={i} className={`h-2 w-2 rounded-full ${i < done ? "bg-indigo-600" : "bg-slate-200"}`} />
-          ))}
-        </span>
-      ) : (
-        <span />
+    <header className="relative z-20 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-hairline bg-night/85 px-4 text-white backdrop-blur-md">
+      {g !== null && (
+        <div aria-hidden="true" data-rev data-cooling={cooling || undefined} style={{ "--rev": cooling ? 0.03 : REV[g - 1] } as CSSProperties}
+          className="pointer-events-none absolute inset-x-0 top-0 h-1">
+          <div className="engine-rev-strip absolute inset-x-0 top-0 h-[3px] overflow-hidden">
+            <div className="engine-rev-cover absolute inset-0" />
+          </div>
+          <div className="engine-rev-redline absolute right-0 top-[3px] h-px w-[15%]" />
+        </div>
       )}
+      <Link href="/" className="text-base font-bold tracking-tight">
+        {strings.appName.slice(0, split)}<span className="text-yellow-400">{strings.appName.slice(split)}</span>
+      </Link>
+      <p className="text-sm font-bold tabular-nums text-indigo-200" aria-live="polite">{label}</p>
+      <div className="flex items-center justify-end gap-2">
+        {g === 5 && !cooling && <SlowDownSign />}
+        {g !== null && <GateShifter gear={g} heat={cooling ? 0 : PLATE_HEAT[g - 1]} height={56} className="block h-14 w-auto" />}
+      </div>
     </header>
+  );
+}
+
+function SlowDownSign() {
+  return (
+    <svg viewBox="0 0 100 100" className="slow-sign size-10 shrink-0" role="img" aria-label="Yavaşla uyarısı">
+      <rect x="15.5" y="15.5" width="69" height="69" rx="4" transform="rotate(45 50 50)" fill="#facc15" />
+      <rect x="20" y="20" width="60" height="60" rx="2" transform="rotate(45 50 50)" fill="none" stroke="#0e0838" strokeWidth="3.5" />
+      <g fill="#0e0838" fontFamily="Arial, Helvetica, sans-serif" fontWeight="900" textAnchor="middle">
+        <text x="50" y="47" fontSize="17" letterSpacing="-0.5">SLOW</text>
+        <text x="50" y="65" fontSize="17" letterSpacing="-0.5">DOWN</text>
+      </g>
+    </svg>
   );
 }

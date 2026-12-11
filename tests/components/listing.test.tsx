@@ -78,11 +78,11 @@ describe("ListingView detail rows", () => {
     expect(rowOf("Yakıt").textContent).toContain("Benzin");
     expect(rowOf("Vites").textContent).toContain("Otomatik");
   });
-  it("shows ağır hasar Evet in bold red", () => {
+  it("shows ağır hasar Evet in bold yellow, with a warning sign", () => {
     render(<ListingView car={makeCar({ heavyDamage: true })}><div /></ListingView>);
     const row = rowOf("Ağır Hasar Kayıtlı");
     expect(row.textContent).toContain("Evet");
-    expect(row.className).toContain("text-red-700");
+    expect(row.className).toContain("text-yellow-400");
     expect(row.className).toContain("font-bold");
   });
   it("shows ağır hasar Hayır like any other row", () => {

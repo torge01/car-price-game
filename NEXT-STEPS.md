@@ -63,6 +63,13 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
+## Chat 12 — New texts, dark guess screen with gearbox: on preview, NOT live (2026-12-12)
+
+- Branch `texts-otosarraf`. Owner's texts (list with contexts: `docs/text-review.md`): title "¿Kaça Gider?", button "Kaça Gider", share text without the colour key, "Eğlenceyi Yay", "Günün Galerisini Gez", "Sonraki İlan →", "Piyasa Bilgini Gör", chart captions, etc.
+- v0 workflow now: owner designs in v0 with the prompts in `docs/design-prompts.md`; v0 saves to the private design repo `torge01/car-price-game-design` (branch per screen). Claude reads that branch and ports it. Don't connect v0 to the game repo.
+- Ported from `v0/guess-screen-gearbox`: dark guess screen (ListingView, PhotoGallery, GuessBox restyled; details count up), dark top bar on every game screen with a bronze gate shifter (`src/components/game/guess/GateShifter.tsx`, gear = car number, plate heats in 4th/5th), a rev bar along the top edge, a blinking "SLOW DOWN" sign in 5th gear, cool-down after the last guess. Top bar is now 4rem (`--topbar-h`). v0's display font for gear numbers replaced by Arial (owner rule).
+- Still light: answer card and results screen (next v0 prompts). Players will see a dark top bar over them until then.
+
 ## Chat 11 — Start-screen photomosaic: DONE and live (2026-12-11)
 
 - Branch `chat11-mosaic-start`. Design: `docs/superpowers/specs/2026-12-11-start-mosaic-design.md`; plan: `docs/superpowers/plans/2026-12-11-start-mosaic.md`.
