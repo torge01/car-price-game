@@ -20,6 +20,8 @@ type Direction = "low" | "high" | "spot";
 // Answer card from the owner's v0 design (branch v0/guess-screen-gearbox, Chat 12): the real price and your guess as
 // two points on a dashed line (the higher one on top), and between them a chip with the miss and a mini speedometer.
 // A spot-on guess gets a yellow chip, a yellow line and sparks. Under it the dark "Kim ne kadar yaklaştı?" chart.
+// v0 drew this page light; the owner asked for it dark like the other game screens: the real price in lilac (like the
+// answer line in the chart), your guess with a gold dot (like your pin in the chart).
 function directionOf(guess: number, price: number, multiplier: number): Direction {
   if (Math.round(multiplier * 100) <= 100) return "spot";
   return guess < price ? "low" : "high";
@@ -29,12 +31,12 @@ function ValueRow({ label, value, real, kind }: { label: string; value: number; 
   return (
     <div className="relative flex items-center gap-4">
       <span aria-hidden="true"
-        className={`relative z-10 size-3.5 shrink-0 rounded-full ${kind === "price" ? "bg-indigo-600" : "border-2 border-ink bg-white"}`} />
+        className={`relative z-10 size-3.5 shrink-0 rounded-full ${kind === "price" ? "bg-indigo-200" : "border-2 border-yellow-400 bg-panel"}`} />
       <div className="min-w-0">
-        <p className="text-sm font-medium text-mist-ink">{label}</p>
+        <p className="text-sm font-medium text-indigo-300">{label}</p>
         <p className="sr-only">{formatTL(real)}</p>
         <p aria-hidden="true"
-          className={`text-[34px] font-bold leading-tight tracking-tight tabular-nums ${kind === "price" ? "text-indigo-600" : "text-ink"}`}>
+          className={`text-[34px] font-bold leading-tight tracking-tight tabular-nums ${kind === "price" ? "text-indigo-200" : "text-white"}`}>
           {formatThousands(value)}
           <span className="ml-1.5 text-lg font-bold">{strings.currencyTL}</span>
         </p>
@@ -74,12 +76,12 @@ function DiffBadge({ direction, missText, multiplier }: { direction: Direction; 
     );
   }
   return (
-    <div className="answer-pop flex items-stretch overflow-hidden rounded-xl text-sm font-bold shadow-[0_8px_20px_-12px_rgb(30_27_75/0.6)]">
-      <span className="flex items-center gap-1.5 bg-mist px-3 py-1.5 text-indigo-600">
+    <div className="answer-pop flex items-stretch overflow-hidden rounded-xl text-sm font-bold shadow-[0_8px_20px_-12px_rgb(0_0_0/0.7)] ring-1 ring-hairline">
+      <span className="flex items-center gap-1.5 bg-panel-raised px-3 py-1.5 text-indigo-200">
         <Arrow direction={direction} />
         {missText}
       </span>
-      <span className="flex items-center gap-2 bg-ink py-1.5 pl-2 pr-3 tabular-nums text-page">
+      <span className="flex items-center gap-2 bg-indigo-600 py-1.5 pl-2 pr-3 tabular-nums text-white">
         <MiniSpeedometer multiplier={multiplier} />
         {formatMultiplier(multiplier)}
       </span>
@@ -100,14 +102,14 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
   const rows = direction === "high" ? [guessRow, priceRow] : [priceRow, guessRow];
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--topbar-h))] flex-col bg-page text-ink">
+    <div className="flex min-h-[calc(100dvh-var(--topbar-h))] flex-col bg-night text-indigo-100">
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 px-4 pb-6 pt-4">
         <section aria-label={strings.scoreAndPrice}
-          className={`answer-rise relative rounded-[28px] bg-white px-5 py-5 shadow-soft${direction === "spot" ? " ring-2 ring-yellow-400" : ""}`}>
+          className={`answer-rise card-surface relative rounded-[28px] px-5 py-5${direction === "spot" ? " ring-2 ring-yellow-400" : ""}`}>
           <div className="relative flex flex-col">
             <span aria-hidden="true"
               className={`absolute bottom-[34px] left-[6px] top-[34px] w-0.5 ${
-                direction === "spot" ? "bg-yellow-400" : "bg-[repeating-linear-gradient(to_bottom,var(--color-line)_0_4px,transparent_4px_8px)]"}`} />
+                direction === "spot" ? "bg-yellow-400" : "bg-[repeating-linear-gradient(to_bottom,rgb(255_255_255/0.18)_0_4px,transparent_4px_8px)]"}`} />
             {rows[0]}
             <div className="relative z-10 flex py-2.5 pl-[30px]">
               <DiffBadge direction={direction} missText={missText} multiplier={multiplier} />
@@ -121,7 +123,7 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
         )}
         {total > 1 && rank !== null && (
           <RankLine n={total.toLocaleString("tr-TR")} rank={rank} pill
-            className="mt-auto text-center text-base font-semibold [&>b]:ml-1 [&>b]:mr-0.5 [&>b]:inline-block [&>b]:rounded-lg [&>b]:bg-ink [&>b]:px-2 [&>b]:py-0.5 [&>b]:text-page [&>b]:tabular-nums" />
+            className="mt-auto text-center text-base font-semibold [&>b]:ml-1 [&>b]:mr-0.5 [&>b]:inline-block [&>b]:rounded-lg [&>b]:bg-yellow-400 [&>b]:px-2 [&>b]:py-0.5 [&>b]:text-night [&>b]:tabular-nums" />
         )}
 
         <button

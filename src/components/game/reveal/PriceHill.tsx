@@ -61,7 +61,7 @@ export function PriceHill({ price, guess, bins, dots, youPos, total, rank }: Pro
   const youDist = Math.abs(you - 0.5);
 
   return (
-    <figure className="flex flex-col gap-3 rounded-[28px] border border-hairline bg-night px-5 py-4 shadow-soft">
+    <figure className="card-surface flex flex-col gap-3 rounded-[28px] px-5 py-4">
       <h2 className="text-base font-bold text-indigo-200">{strings.guessSpread}</h2>
       <div className="relative h-[clamp(110px,22dvh,180px)]">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[78%] w-full overflow-visible" role="img" aria-label={label}>
@@ -115,7 +115,7 @@ export function PriceHill({ price, guess, bins, dots, youPos, total, rank }: Pro
               const nearer = Math.abs(d - 0.5) < youDist;
               return (
                 <span key={i} aria-hidden="true"
-                  className={`dot absolute bottom-0 size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-[1.25px] ring-night ${nearer ? "bg-indigo-200" : "bg-indigo-300/55"}`}
+                  className={`dot absolute bottom-0 size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-[1.25px] ring-panel ${nearer ? "bg-indigo-200" : "bg-indigo-300/55"}`}
                   style={{ left: `${p2(at(d))}%` }} />
               );
             })}
@@ -126,7 +126,7 @@ export function PriceHill({ price, guess, bins, dots, youPos, total, rank }: Pro
           <span className="you absolute bottom-0 size-[11px] -translate-x-1/2 translate-y-1/2 rounded-full bg-yellow-400 ring-2 ring-white" style={{ left: `${p2(x)}%` }} />
         </div>
         <span aria-hidden="true"
-          className="chart-pop absolute bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-night px-3 py-1 text-xs font-semibold tabular-nums text-indigo-200 [animation-delay:1250ms]">
+          className="chart-pop absolute bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-panel-raised px-3 py-1 text-xs font-semibold tabular-nums text-indigo-200 [animation-delay:1250ms]">
           {closer === 0 ? strings.nobodyCloser : strings.closerCount.replace("{n}", closer.toLocaleString("tr-TR"))}
         </span>
         <span className="chart-pop absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full bg-yellow-400 px-3 py-1 text-xs font-bold text-ink shadow-[0_6px_18px_-6px_#facc15]"
