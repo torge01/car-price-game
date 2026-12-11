@@ -136,3 +136,137 @@ body {
   .gear-part, .gear-heat, .engine-rev-cover { transition: none; }
   .slow-sign { animation: none; }
 }
+
+/* Answer card, its chart and the results screen (owner's v0 design, same branch, Chat 12). */
+@keyframes fx-spark {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) translateY(calc(var(--d) * 0.55)) scaleY(0.3); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) translateY(var(--d)) scaleY(1); }
+}
+@keyframes answer-needle {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(var(--a)); }
+}
+.answer-rise { animation: fx-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.answer-pop { animation: fx-pop 460ms cubic-bezier(0.2, 0.8, 0.2, 1) 700ms both; }
+.answer-needle { animation: answer-needle 900ms cubic-bezier(0.2, 0.9, 0.25, 1.15) 800ms both; }
+.answer-spark { position: absolute; left: 50%; top: 50%; opacity: 0; animation: fx-spark 800ms ease-out both; }
+
+@keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chart-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes chart-pop {
+  0% { opacity: 0; scale: 0.6; }
+  70% { opacity: 1; scale: 1.06; }
+  100% { opacity: 1; scale: 1; }
+}
+/* v0 drew the line with a dash trick; the game's chart stretches its drawing, so the line is wiped in instead. */
+.chart-draw { animation: chart-wipe 1000ms cubic-bezier(0.45, 0, 0.2, 1) both; }
+.chart-fade { animation: chart-fade 600ms ease-out 450ms both; }
+.chart-band { animation: chart-fade 600ms ease-out 900ms both; }
+.chart-dots { animation: chart-fade 400ms ease-out 700ms both; }
+.chart-pin { animation: chart-fade 300ms ease-out 1000ms both; }
+.chart-pop { transform-origin: center bottom; animation: chart-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 1100ms both; }
+
+/* Results screen (karne): rows land one by one, the best car gets a shake, sparks and a tag, then a drumroll and
+   the score. --hero-delay is when the score card reveals; --row-delay is each row's start. */
+@keyframes karne-needle { from { transform: rotate(-90deg); } to { transform: rotate(var(--a)); } }
+@keyframes karne-arc { from { stroke-dasharray: 0.8 100; } to { stroke-dasharray: var(--len) 100; } }
+@keyframes karne-banter {
+  0% { opacity: 0; transform: rotate(-9deg) scale(1.25); }
+  60% { opacity: 1; transform: rotate(-1deg) scale(0.97); }
+  100% { opacity: 1; transform: rotate(-2.5deg) scale(1); }
+}
+@keyframes karne-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), var(--fall)) rotate(var(--spin)); }
+}
+@keyframes karne-steam { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-1px); } }
+@keyframes karne-hero-wait { to { opacity: 0; visibility: hidden; } }
+@keyframes karne-hero-body { 0% { opacity: 0; transform: scale(0.85); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes karne-hero-flash {
+  0% { box-shadow: 0 0 0 0 transparent; }
+  25% { box-shadow: 0 0 0 2px #facc15, 0 0 48px color-mix(in oklab, #facc15 45%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes karne-wait-dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+.karne-hero { animation: karne-hero-flash 1100ms var(--hero-delay, 0ms) ease-out both; }
+.karne-hero-wait { animation: karne-hero-wait 260ms var(--hero-delay, 0ms) ease-in forwards; }
+.karne-wait-dot { animation: karne-wait-dot 900ms ease-in-out infinite; }
+.karne-hero-body { transform-origin: left bottom; animation: karne-hero-body 520ms calc(var(--hero-delay, 0ms) + 120ms) cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.karne-needle { animation: karne-needle 1000ms calc(var(--hero-delay, 0ms) + 150ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.karne-arc { animation: karne-arc 1000ms calc(var(--hero-delay, 0ms) + 150ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.karne-banter { transform: rotate(-2.5deg); animation: karne-banter 520ms calc(var(--hero-delay, 0ms) + 1050ms) cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+.karne-confetti { opacity: 0; animation-name: karne-confetti; animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1); animation-fill-mode: both; }
+.karne-steam { animation: karne-steam 1.8s ease-in-out infinite; }
+@keyframes karne-row { from { opacity: 0; translate: 0 14px; } }
+@keyframes karne-row-hit {
+  0% { scale: 1; transform: translateX(0) rotate(0); z-index: 10; }
+  16% { scale: 1.07; transform: translateX(0) rotate(0); background-color: color-mix(in oklab, #facc15 16%, transparent); }
+  28% { scale: 1.07; transform: translateX(-5px) rotate(-0.8deg); }
+  40% { transform: translateX(5px) rotate(0.8deg); }
+  52% { scale: 1.04; transform: translateX(-4px) rotate(-0.5deg); }
+  64% { transform: translateX(3px) rotate(0.3deg); }
+  78% { scale: 1; transform: translateX(-1px) rotate(0); }
+  100% { scale: 1; transform: translateX(0) rotate(0); background-color: transparent; z-index: 10; }
+}
+@keyframes karne-fill { from { transform: scaleX(0); } }
+@keyframes karne-dot { from { left: 50%; } }
+@keyframes karne-chip { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.12); } }
+.karne-row {
+  position: relative;
+  border-radius: 12px;
+  transform-origin: center;
+  animation:
+    karne-row 420ms var(--row-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1) both,
+    karne-row-hit 620ms calc(var(--row-delay, 0ms) + 720ms) cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.karne-fill { animation: karne-fill 520ms calc(var(--row-delay, 0ms) + 180ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.karne-dot { animation: karne-dot 520ms calc(var(--row-delay, 0ms) + 180ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.karne-chip { animation: karne-chip 360ms calc(var(--row-delay, 0ms) + 560ms) cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes karne-row-best-hit {
+  0% { scale: 1; transform: translateX(0) rotate(0); z-index: 20; }
+  12% { scale: 1.15; transform: translateX(0) rotate(0); background-color: color-mix(in oklab, #facc15 30%, transparent); box-shadow: 0 0 0 2px #facc15, 0 0 32px color-mix(in oklab, #facc15 55%, transparent); }
+  22% { scale: 1.15; transform: translateX(-7px) rotate(-1.4deg); }
+  32% { transform: translateX(7px) rotate(1.4deg); }
+  42% { scale: 1.1; transform: translateX(-6px) rotate(-1deg); }
+  52% { transform: translateX(5px) rotate(0.8deg); }
+  62% { scale: 1.05; transform: translateX(-3px) rotate(-0.4deg); }
+  74% { transform: translateX(2px) rotate(0); }
+  86% { scale: 1; transform: translateX(0) rotate(0); }
+  100% { scale: 1; background-color: color-mix(in oklab, #facc15 8%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, #facc15 45%, transparent); z-index: 20; }
+}
+@keyframes karne-shine { from { left: -40%; } to { left: 120%; } }
+@keyframes karne-spark {
+  0% { opacity: 0; transform: translate(0, 0) rotate(45deg) scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) rotate(225deg) scale(1.1); }
+}
+@keyframes karne-best-tag {
+  0% { opacity: 0; transform: scale(2.2) rotate(-14deg); }
+  60% { opacity: 1; transform: scale(0.9) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(3deg); }
+}
+.karne-row-best {
+  animation:
+    karne-row 420ms var(--row-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1) both,
+    karne-row-best-hit 1200ms calc(var(--row-delay, 0ms) + 720ms) cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+}
+.karne-row-best .karne-chip { animation-duration: 480ms; }
+.karne-shine-bar {
+  left: -40%;
+  background: linear-gradient(100deg, transparent, color-mix(in oklab, #facc15 45%, transparent), transparent);
+  animation: karne-shine 700ms calc(var(--row-delay, 0ms) + 760ms) ease-out both;
+}
+.karne-spark { opacity: 0; animation: karne-spark 700ms calc(var(--row-delay, 0ms) + 780ms + var(--sd, 0ms)) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.karne-best-tag { animation: karne-best-tag 480ms calc(var(--row-delay, 0ms) + 1000ms) cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .answer-rise, .answer-pop, .answer-needle,
+  .chart-draw, .chart-fade, .chart-band, .chart-dots, .chart-pin, .chart-pop,
+  .karne-needle, .karne-arc, .karne-banter, .karne-steam, .karne-hero, .karne-hero-body,
+  .karne-row, .karne-fill, .karne-dot, .karne-chip { animation: none; }
+  .answer-spark, .karne-hero-wait, .karne-shine-bar, .karne-spark, .karne-confetti { display: none; }
+  .karne-row-best { animation: none; box-shadow: 0 0 0 1px color-mix(in oklab, #facc15 45%, transparent); }
+  .karne-best-tag { animation: none; transform: rotate(3deg); }
+}

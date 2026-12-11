@@ -80,6 +80,11 @@ export const strings = {
   scoreSection: "Skor",
   carsSection: "Arabalar",
   anaSayfa: "Ana sayfa",
+  // Results banter stamp (owner's texts): top 10% of players vs everyone else.
+  banterTop: "İlanları senin koymadığına emin miyiz?",
+  banterLow: "Motor Boğuldu!",
+  countingCars: "Arabalar sayılıyor…",
+  bestTag: "En iyi",
   errorSubmit: "Tahmin gönderilemedi, tekrar dene",
   loading: "Motor ısınıyor...",
   appDescription: "Otomobil tutkunlarının piyasa hakimiyet testi",

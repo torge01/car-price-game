@@ -13,9 +13,10 @@ function formatCountdown(ms: number): string {
 
 /**
  * "card": big centred card. "tiles": one row with the time in dark digit tiles (results screen). "poster": title,
- * clock and note under each other in light colours, for the start screen's dark poster.
+ * clock and note under each other in light colours, for the start screen's dark poster. "night": the dark results
+ * screen (owner's v0 design, Chat 12): a thin outlined strip, the time as HH : MM : SS tiles.
  */
-export function Countdown({ className = "", variant = "card" }: { className?: string; variant?: "card" | "tiles" | "poster" }) {
+export function Countdown({ className = "", variant = "card" }: { className?: string; variant?: "card" | "tiles" | "poster" | "night" }) {
   const router = useRouter();
   const refreshed = useRef(false);
   const routerRef = useRef(router);
@@ -57,6 +58,26 @@ export function Countdown({ className = "", variant = "card" }: { className?: st
       ))}
     </p>
   );
+  if (variant === "night") {
+    const parts = time.split(":");
+    return (
+      <section aria-label={strings.countdownTitle}
+        className={`flex items-center justify-between gap-3 rounded-2xl border border-hairline px-4 py-2.5 ${className}`}>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.08em] text-indigo-300">{strings.countdownTitle}</h2>
+          <p className="truncate text-xs text-indigo-200/70">{strings.countdownNote}</p>
+        </div>
+        <p className="countdown-time flex shrink-0 items-center gap-1" role="timer" aria-label={time}>
+          {parts.map((part, i) => (
+            <span key={i} className="flex items-center gap-1" aria-hidden="true">
+              {i > 0 && <span className="text-xs text-indigo-300">:</span>}
+              <span className="rounded-[3px] bg-panel px-1.5 py-1 text-sm font-bold tabular-nums text-indigo-200 ring-1 ring-hairline">{part}</span>
+            </span>
+          ))}
+        </p>
+      </section>
+    );
+  }
   if (poster) {
     return (
       <section aria-label={strings.countdownTitle} data-variant="poster" className={`flex flex-col items-center gap-2 ${className}`}>

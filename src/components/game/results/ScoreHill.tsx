@@ -20,6 +20,7 @@ function hillShape(bins: number[], players: number) {
 
 type Props = { bins: number[] | null; youPos: number; score: number; players: number };
 
+// Dark colours to match the owner's v0 results screen (Chat 12); v0 left this chart's spot as a placeholder.
 /** All players' daily scores as a hill, everyone better than you shaded, with your yellow pin. */
 export function ScoreHill({ bins, youPos, score, players }: Props) {
   const clipId = `better-${useId().replace(/:/g, "")}`;
@@ -31,11 +32,11 @@ export function ScoreHill({ bins, youPos, score, players }: Props) {
 
   return (
     <figure className="flex w-full flex-col">
-      <figcaption className="flex items-center justify-between gap-2 text-[10px] font-medium text-mist-ink lg:text-xs">
+      <figcaption className="flex items-center justify-between gap-2 text-[10px] font-medium text-indigo-300 lg:text-xs">
         {/* Nothing is shaded without a hill, or when nobody did better: then the caption would describe nothing. */}
         {shape && you > 0 ? (
           <p className="flex items-center gap-1.5">
-            <span className="size-2.5 shrink-0 rounded-[3px] bg-indigo-600/40" />
+            <span className="size-2.5 shrink-0 rounded-[3px] bg-indigo-200 shadow-[0_0_8px_1px_#a5b4fc]" />
             {strings.bandCaptionDay}
           </p>
         ) : (
@@ -55,22 +56,22 @@ export function ScoreHill({ bins, youPos, score, players }: Props) {
               </clipPath>
             </defs>
             {axis.slice(1, last).map((a) => (
-              <line key={a.label} className="gridline stroke-line" x1={r1(a.pos * W)} x2={r1(a.pos * W)} y1={0} y2={H}
+              <line key={a.label} className="gridline stroke-white/10" x1={r1(a.pos * W)} x2={r1(a.pos * W)} y1={0} y2={H}
                 strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
             ))}
             {shape && (
               <>
-                <path className="hill fill-indigo-600/10" d={shape.area} />
-                <path className="band fill-indigo-600/40" d={shape.area} clipPath={`url(#${clipId})`} />
-                <path className="hill-line fx-draw stroke-indigo-600" d={shape.line} fill="none" strokeWidth={2.5}
+                <path className="hill fill-indigo-300/15" d={shape.area} />
+                <path className="band fill-indigo-200/60" d={shape.area} clipPath={`url(#${clipId})`} />
+                <path className="hill-line fx-draw stroke-indigo-300" d={shape.line} fill="none" strokeWidth={2.5}
                   strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </>
             )}
           </svg>
         </div>
 
-        <div className="relative h-1 rounded-full bg-mist lg:h-1.5">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-indigo-600" style={{ width: pct(you * 100) }} />
+        <div className="relative h-1 rounded-full bg-white/10 lg:h-1.5">
+          <div className="absolute inset-y-0 left-0 rounded-full bg-indigo-200" style={{ width: pct(you * 100) }} />
         </div>
 
         <div className="you pointer-events-none absolute inset-y-0 flex -translate-x-1/2 flex-col items-center" style={{ left: pct(you * 100) }}
@@ -78,12 +79,12 @@ export function ScoreHill({ bins, youPos, score, players }: Props) {
           <span className="fx-pin whitespace-nowrap rounded-full bg-yellow-400 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-ink shadow-soft lg:px-3 lg:py-1 lg:text-sm">
             {strings.sen} {formatMultiplier(score)}
           </span>
-          <span className="w-0.5 flex-1 bg-ink/70" />
-          <span className="-mb-1 size-3 rounded-full bg-yellow-400 shadow-soft ring-2 ring-white lg:-mb-[5px] lg:size-4 lg:ring-4" />
+          <span className="w-0.5 flex-1 bg-yellow-400" />
+          <span className="-mb-1 size-3 rounded-full bg-yellow-400 shadow-soft ring-2 ring-night lg:-mb-[5px] lg:size-4 lg:ring-4" />
         </div>
       </div>
 
-      <div className="relative mt-1.5 h-3.5 text-[10px] font-semibold tabular-nums text-mist-ink lg:mt-2 lg:h-4 lg:text-xs" aria-hidden="true">
+      <div className="relative mt-1.5 h-3.5 text-[10px] font-semibold tabular-nums lg:mt-2 lg:h-4 lg:text-xs text-indigo-300" aria-hidden="true">
         {axis.map((a, i) => (
           <span key={a.label}
             className={`absolute ${i === 0 ? "left-0" : ""} ${i === last ? "right-0" : ""} ${i > 0 && i < last ? "-translate-x-1/2" : ""}`}

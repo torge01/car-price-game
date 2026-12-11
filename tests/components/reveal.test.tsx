@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import { RevealView, closeness } from "@/components/game/RevealView";
+import { RevealView } from "@/components/game/RevealView";
+import { multiplierToT } from "@/components/game/reveal/MiniSpeedometer";
 import { zoomHalf } from "@/components/game/reveal/PriceHill";
 import { reveal } from "../helpers/gameFixtures";
 
@@ -14,12 +15,11 @@ afterEach(() => {
 });
 
 describe("answer screen", () => {
-  it("signal bars: within 5% → 3, within 25% → 2, further → 1", () => {
-    expect(closeness(1)).toBe(3);
-    expect(closeness(1.05)).toBe(3);
-    expect(closeness(1.2)).toBe(2);
-    expect(closeness(1.25)).toBe(2);
-    expect(closeness(1.6)).toBe(1);
+  it("mini speedometer: ×1 far left, ×2 straight up, ×3 and worse far right", () => {
+    expect(multiplierToT(1)).toBe(0);
+    expect(multiplierToT(2)).toBe(0.5);
+    expect(multiplierToT(3)).toBe(1);
+    expect(multiplierToT(7)).toBe(1);
   });
 
   it("zooms to half…double, widening only to keep the guess in view", () => {
@@ -39,7 +39,17 @@ describe("answer screen", () => {
     expect(await screen.findByText("7 kişi seni solladı!")).toBeTruthy();
     expect(screen.getByText("Seni gölgede bırakanlar⛐🥶")).toBeTruthy();
     expect(screen.getByText("Sen · 1 mn")).toBeTruthy();
-    expect(document.querySelectorAll(".signal.opacity-20")).toHaveLength(1);
+    expect(screen.getByText("%20 az")).toBeTruthy();
+    expect(document.querySelector(".answer-needle")).toBeTruthy();
+  });
+
+  it("too low: the price sits above your guess; too high: below it", () => {
+    const order = () => screen.getAllByText(/^(İlan fiyatı|Senin tahminin)$/).map((e) => e.textContent);
+    render(<RevealView reveal={reveal(1, 1_000_000, 800_000, 1.25)} isLast={false} onNext={() => {}} />);
+    expect(order()).toEqual(["İlan fiyatı", "Senin tahminin"]);
+    cleanup();
+    render(<RevealView reveal={reveal(1, 1_000_000, 1_300_000, 1.3)} isLast={false} onNext={() => {}} />);
+    expect(order()).toEqual(["Senin tahminin", "İlan fiyatı"]);
   });
 
   it("nobody closer and a spot-on guess: says so in the owner's words", async () => {
@@ -47,5 +57,6 @@ describe("answer screen", () => {
     expect(await screen.findByText("Zirve tektir...")).toBeTruthy();
     expect(screen.getByText(/İlanı sen mi verdin yoksa\?/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Piyasa Bilgini Gör" })).toBeTruthy();
+    expect(document.querySelectorAll(".answer-spark")).toHaveLength(10);
   });
 });

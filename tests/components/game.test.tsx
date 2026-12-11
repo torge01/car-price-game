@@ -22,7 +22,7 @@ beforeEach(() => refresh.mockClear());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 // The caption text is also the svg's title/aria-label, so look at the visible <p> only.
-const captions = (t: string) => screen.queryAllByText(t).filter((e) => e.tagName === 'P');
+const captions = (t: string) => screen.queryAllByText(t).filter((e) => e.tagName === 'P' || e.tagName === 'FIGCAPTION');
 
 describe("Game", () => {
   it("shows the coming-soon screen when the day is not live", () => {
@@ -214,6 +214,21 @@ describe("Game", () => {
     expect(screen.getByText(/2418 kişiden|2\.418 kişiden/)).toBeTruthy();
     expect(screen.getAllByText(/%6 az/).length).toBe(3);
     expect(screen.getByRole('link', { name: strings.anaSayfa }).getAttribute('href')).toBe('/');
+  });
+  it('results: the banter stamp, "Motor Boğuldu!" outside the top 10%', () => {
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
+    expect(screen.getByRole('heading', { name: strings.banterLow })).toBeTruthy();
+  });
+  it('results: the banter stamp for the top 10%', () => {
+    const top = { ...results, rank: 3, players: 40 };
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: top })} />);
+    expect(screen.getByRole('heading', { name: strings.banterTop })).toBeTruthy();
+  });
+  it('results: the best car gets the "En iyi" tag', () => {
+    render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
+    const best = screen.getByText('×1,09').closest('li')!;
+    expect(best.textContent).toContain(strings.bestTag);
+    expect(screen.getAllByText(strings.bestTag)).toHaveLength(1);
   });
   it('results, only player: the curve still shows, but no rank', () => {
     const one = new Array(30).fill(0); one[7] = 1;
