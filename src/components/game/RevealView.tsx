@@ -45,7 +45,7 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
             <span aria-hidden="true">{formatThousands(shown)} <small className="text-[.52em]">{strings.currencyTL}</small></span>
           </p>
           <p className="border-t border-line pt-3 text-sm text-mist-ink">
-            {strings.yourGuess}: <b className="text-ink">{formatTL(guess)}</b> · {formatMiss(guess, price)}
+            {strings.yourGuess}: <b className="text-ink">{formatTL(guess)}</b> · {formatMiss(guess, price, strings.exactHitLong)}
           </p>
         </section>
 

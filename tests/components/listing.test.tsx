@@ -43,7 +43,7 @@ describe("ListingView", () => {
   });
   it("shows Değişen: Yok when no changed parts", () => {
     render(<ListingView car={makeCar()}><div /></ListingView>);
-    const row = screen.getByText("Değişen").closest("tr")!;
+    const row = screen.getByText("Değişen Parça").closest("tr")!;
     expect(row.textContent).toContain("Yok");
   });
   it("omits rows with null values", () => {
@@ -73,7 +73,7 @@ describe("ListingView detail rows", () => {
     const { container } = render(<ListingView car={{ ...makeCar(), specs: FULL }}><div /></ListingView>);
     expect(labels(container)).toEqual([
       "Marka", "Seri", "Model", "Yıl", "Yakıt", "Vites", "Araç Durumu", "KM", "Kasa Tipi", "Motor Gücü", "Motor Hacmi",
-      "Çekiş", "Renk", "Servis Garantisi", "Ağır Hasar Kayıtlı", "Plaka / Uyruk", "Kimden", "Boyalı", "Değişen", "Hasar kaydı",
+      "Çekiş", "Renk", "Servis Garantisi", "Ağır Hasar Kayıtlı", "Plaka / Uyruk", "Kimden", "Boyalı", "Değişen Parça", "Hasar kaydı",
     ]);
     expect(rowOf("Yakıt").textContent).toContain("Benzin");
     expect(rowOf("Vites").textContent).toContain("Otomatik");
@@ -98,16 +98,16 @@ describe("ListingView detail rows", () => {
   it("adds Menzil and Hızlı Şarj Süresi after Motor Gücü for an electric car", () => {
     const ev = { ...EMPTY_SPECS, fuel: "Elektrik", enginePower: "204 hp", range: "450 km", fastChargeTime: "30 dk" };
     const { container } = render(<ListingView car={{ ...makeCar(), specs: ev }}><div /></ListingView>);
-    expect(labels(container)).toEqual(["Yakıt", "Motor Gücü", "Menzil", "Hızlı Şarj Süresi", "Boyalı", "Değişen"]);
+    expect(labels(container)).toEqual(["Yakıt", "Motor Gücü", "Menzil", "Hızlı Şarj Süresi", "Boyalı", "Değişen Parça"]);
     expect(rowOf("Menzil").textContent).toContain("450 km");
     expect(rowOf("Hızlı Şarj Süresi").textContent).toContain("30 dk");
   });
   it("shows them for a plug-in hybrid (listed as Hibrit) and adds nothing for a regular hybrid", () => {
     const plugIn = { ...EMPTY_SPECS, fuel: "Hibrit", range: "60 km", fastChargeTime: "2 saat" };
     const { container, rerender } = render(<ListingView car={{ ...makeCar(), specs: plugIn }}><div /></ListingView>);
-    expect(labels(container)).toEqual(["Yakıt", "Menzil", "Hızlı Şarj Süresi", "Boyalı", "Değişen"]);
+    expect(labels(container)).toEqual(["Yakıt", "Menzil", "Hızlı Şarj Süresi", "Boyalı", "Değişen Parça"]);
     rerender(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, fuel: "Hibrit" } }}><div /></ListingView>);
-    expect(labels(container)).toEqual(["Yakıt", "Boyalı", "Değişen"]);
+    expect(labels(container)).toEqual(["Yakıt", "Boyalı", "Değişen Parça"]);
   });
   it("never shows the electric rows for a fuel car, even if they were filled in", () => {
     const petrol = { ...EMPTY_SPECS, fuel: "Benzin", range: "450 km", fastChargeTime: "30 dk" };
@@ -117,7 +117,7 @@ describe("ListingView detail rows", () => {
   });
   it("shows only the filled rows of an old car", () => {
     const { container } = render(<ListingView car={{ ...makeCar(), specs: { ...EMPTY_SPECS, year: 2015 } }}><div /></ListingView>);
-    expect(labels(container)).toEqual(["Yıl", "Boyalı", "Değişen"]);
+    expect(labels(container)).toEqual(["Yıl", "Boyalı", "Değişen Parça"]);
   });
 });
 

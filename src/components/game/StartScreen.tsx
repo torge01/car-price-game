@@ -86,8 +86,8 @@ export function StartScreen({ state }: { state: TodayState }) {
     }
   }
 
-  // "Arabayı Fiyatla": the last word in yellow, as on the poster.
-  const split = strings.appName.lastIndexOf(" ");
+  // "OtoSarraf": the accent part in yellow, as on the poster.
+  const split = strings.appName.lastIndexOf(strings.appNameAccent);
   const fade = `pointer-events-none fixed inset-x-0 transition-opacity duration-700 ${shown ? "opacity-100" : "opacity-0"}`;
   return (
     <div className="relative min-h-dvh bg-ink text-white">
@@ -100,7 +100,7 @@ export function StartScreen({ state }: { state: TodayState }) {
         className={`${shown ? "fx-rise" : "opacity-0"} relative mx-auto flex min-h-dvh max-w-md flex-col items-center justify-between gap-8 px-5 pb-6 pt-7 text-center sm:pb-10 sm:pt-10`}>
         <header className="flex flex-col items-center gap-1 [text-shadow:0_2px_8px_rgb(0_0_0/0.5)]">
           <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl">
-            {strings.appName.slice(0, split + 1)}<span className="text-yellow-400">{strings.appName.slice(split + 1)}</span>
+            {strings.appName.slice(0, split)}<span className="text-yellow-400">{strings.appName.slice(split)}</span>
           </h1>
           <p className="text-indigo-100">{subtitle}</p>
         </header>

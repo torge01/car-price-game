@@ -49,6 +49,12 @@ describe("StartScreen", () => {
     expect(screen.queryByRole("link", { name: strings.basla })).toBeNull();
   });
 
+  it("title: OtoSarraf with Sarraf picked out in yellow", () => {
+    render(<StartScreen state={live()} />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe("OtoSarraf");
+    expect(h1.querySelector(".text-yellow-400")!.textContent).toBe("Sarraf");
+  });
   it("finished: the countdown is shown in its light poster style", () => {
     render(<StartScreen state={live({ reveals: cars.map((c, i) => reveal(i + 1, 1, 1, 1)), results })} />);
     expect(screen.getByRole("timer").closest("section")!.dataset.variant).toBe("poster");

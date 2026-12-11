@@ -79,9 +79,9 @@ export function formatGuessInput(raw: string): string {
 }
 
 /** How far a guess was from the price, and which way: "%9 az", "%21 fazla" or "tam isabet". */
-export function formatMiss(guess: number, price: number): string {
+export function formatMiss(guess: number, price: number, exact: string = strings.exactHit): string {
   const pct = Math.round((Math.abs(guess - price) / price) * 100);
-  if (pct === 0) return strings.exactHit;
+  if (pct === 0) return exact;
   return (guess < price ? strings.missLow : strings.missHigh).replace("{n}", String(pct));
 }
 

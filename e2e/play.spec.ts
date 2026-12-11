@@ -14,10 +14,10 @@ const noHorizontalScroll = async (page: Page) => {
 
 test("play five cars, see results, survive a reload", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Başla" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Günün Arabalarını Gör" })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "start");
-  await page.getByRole("link", { name: "Başla" }).click();
+  await page.getByRole("link", { name: "Günün Arabalarını Gör" }).click();
   await expect(page).toHaveURL(/\/oyna$/);
   await expect(page.getByText("Araba 1 / 5")).toBeVisible();
   await noHorizontalScroll(page);
@@ -26,30 +26,30 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
   const guesses = ["1400000", "900000", "1000000", "700000", "2500000"];
   for (let i = 0; i < guesses.length; i++) {
     await page.getByRole("textbox").fill(guesses[i]);
-    await page.getByRole("button", { name: "Tahmin et" }).click();
-    await expect(page.getByText("İlan fiyatı")).toBeVisible();
+    await page.getByRole("button", { name: "Kaça Gider" }).click();
+    await expect(page.getByText("İlan fiyatı", { exact: true })).toBeVisible();
     await noHorizontalScroll(page);
     if (i === 0) await shot(page, "reveal");
     const last = i === guesses.length - 1;
-    await page.getByRole("button", { name: last ? "Sonucu gör" : "Sonraki araba →" }).click();
+    await page.getByRole("button", { name: last ? "Karneni görüntüle" : "Sonraki araba →" }).click();
   }
 
-  await expect(page.getByRole("button", { name: "Sonucu paylaş" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Eğlenceyi Çoğalt" })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "results");
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Sonucu paylaş" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Eğlenceyi Çoğalt" })).toBeVisible();
   await noHorizontalScroll(page);
 
   await page.getByRole("link", { name: "Ana sayfa" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: "Sonuçları gör" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Günlük Karnen" })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "start-finished");
 
   await page.reload();
-  await expect(page.getByRole("link", { name: "Sonuçları gör" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Günlük Karnen" })).toBeVisible();
 });
 
 test.describe("desktop", () => {
@@ -57,9 +57,9 @@ test.describe("desktop", () => {
 
   test("desktop: photo and details side by side", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Başla" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Günün Arabalarını Gör" })).toBeVisible();
     await shot(page, "start-desktop");
-    await page.getByRole("link", { name: "Başla" }).click();
+    await page.getByRole("link", { name: "Günün Arabalarını Gör" }).click();
     await expect(page.getByText("Araba 1 / 5")).toBeVisible();
     await shot(page, "guess-desktop");
 
