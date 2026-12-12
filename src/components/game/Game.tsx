@@ -13,7 +13,8 @@ import { TopBar } from "./TopBar";
 
 export function Game({ initial }: { initial: TodayState }) {
   const router = useRouter();
-  const live = initial.status === "live" ? initial : null;
+  // Zor mode has its own screen (not built here yet): only the regular game plays in this component.
+  const live = initial.status === "live" && initial.mode === "regular" ? initial : null;
   const [reveals, setReveals] = useState<CarReveal[]>(live?.reveals ?? []);
   const [results, setResults] = useState<DayResults | null>(live?.results ?? null);
   // Confetti only when the player finishes the day here, not when they come back to look at their results.

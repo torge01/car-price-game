@@ -44,7 +44,7 @@ describe("StartScreen", () => {
     expect(screen.queryByText(/kişiden/)).toBeNull();
   });
   it("not live: coming soon, no start button", () => {
-    render(<StartScreen state={{ status: "not_live", date: "2026-12-07" }} />);
+    render(<StartScreen state={{ status: "not_live", date: "2026-12-07", mode: "regular" }} />);
     expect(screen.getByText(strings.yakinda)).toBeTruthy();
     expect(screen.queryByRole("link", { name: strings.basla })).toBeNull();
   });

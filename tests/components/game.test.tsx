@@ -26,7 +26,7 @@ const captions = (t: string) => screen.queryAllByText(t).filter((e) => e.tagName
 
 describe("Game", () => {
   it("shows the coming-soon screen when the day is not live", () => {
-    render(<Game initial={{ status: "not_live", date: "2026-12-07" }} />);
+    render(<Game initial={{ status: "not_live", date: "2026-12-07", mode: "regular" }} />);
     expect(screen.getByText(strings.yakinda)).toBeTruthy();
   });
 

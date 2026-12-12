@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { getDayResults, getTodayState, submitGuess } from '@/server/game';
+import { getDayResults, getTodayState, isSetLive, submitGuess } from '@/server/game';
 import { dailyScore, multiplier } from '@/lib/scoring';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { binCounts, buildGuessHistogram, SCORE_BINS, scorePosition } from '@/lib/histogram';
@@ -53,11 +53,11 @@ beforeEach(async () => {
 describe('getTodayState', () => {
   it('is not_live when the date has only 4 cars', async () => {
     await seedDay(db, date, PRICES.slice(0, 4));
-    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date });
+    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date, mode: 'regular' });
   });
 
   it('is not_live when a day has no cars at all', async () => {
-    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date });
+    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date, mode: 'regular' });
   });
 
   it('lists 5 cars in position order and never leaks prices for unguessed cars', async () => {
@@ -83,6 +83,7 @@ describe('getTodayState', () => {
     await seedDay(db, date, PRICES);
     const state = await getTodayState(db, randomUUID(), now);
     if (state.status !== 'live') throw new Error('not live');
+    if (state.mode !== 'regular') throw new Error('regular');
     const s = state.cars[0].specs;
     expect(s.year).toBe(2018);
     expect(s.heavyDamage).toBeNull();
@@ -551,16 +552,7 @@ describe('zor cars in the database (step 0)', () => {
 
   it('stays not_live with only zor cars', async () => {
     await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
-    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date });
-  });
-
-  it('refuses a guess on a zor car', async () => {
-    await seedDay(db, date, PRICES);
-    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
-    const p = randomUUID();
-    expect(await submitGuess(db, p, zor[0], 1_000_000, now)).toEqual({ ok: false, error: 'not_found' });
-    const { count } = await db.from('guesses').select('car_id', { count: 'exact', head: true }).eq('car_id', zor[0]);
-    expect(count).toBe(0);
+    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date, mode: 'regular' });
   });
 
   it('a pulled zor car does not lock the regular slot', async () => {
@@ -571,5 +563,104 @@ describe('zor cars in the database (step 0)', () => {
     const { error } = await db.from('cars').update({ status: 'pulled' }).eq('id', zor[0]);
     if (error) throw error;
     expect((await submitGuess(db, p, reg[0], PRICES[0], now)).ok).toBe(true);
+  });
+});
+
+describe('zor mode', () => {
+  const ZOR_PRICES = [500_000, 600_000, 700_000, 800_000, 900_000];
+
+  it('zor state sends photos only', async () => {
+    await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const s = await getTodayState(db, randomUUID(), now, 'zor');
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.mode).toBe('zor');
+    expect(s.cars.map((c) => c.id)).toEqual(zor);
+    for (const c of s.cars) expect(Object.keys(c).sort()).toEqual(['id', 'photos', 'position']);
+    expect(s.mosaic).toBeNull();
+    const json = JSON.stringify(s);
+    for (const bad of ['Zor Araç', 'İstanbul', 'Kadıköy', ...ZOR_PRICES.map(String)]) expect(json).not.toContain(bad);
+  });
+
+  it('regular state is unchanged and says mode regular', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const s = await getTodayState(db, randomUUID(), now);
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.mode).toBe('regular');
+    expect(s.cars.map((c) => c.id)).toEqual(reg);
+  });
+
+  it('a zor guess reveals the price and the title', async () => {
+    await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const p = randomUUID();
+    const r = expectOk(await submitGuess(db, p, zor[0], ZOR_PRICES[0], now));
+    expect(r.reveal.title).toBe('Zor Araç 1');
+    expect(r.reveal.multiplier).toBe(1);
+    const s = await getTodayState(db, p, now, 'zor');
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.reveals).toHaveLength(1);
+    expect(s.reveals[0]).toMatchObject({ carId: zor[0], title: 'Zor Araç 1', price: ZOR_PRICES[0] });
+  });
+
+  it('finishing one set does not finish the other', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    void reg;
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const p = randomUUID();
+    let last = null;
+    for (let i = 0; i < 5; i++) last = expectOk(await submitGuess(db, p, zor[i], ZOR_PRICES[i], now));
+    expect(last!.results).not.toBeNull();
+    expect(last!.results!.players).toBe(1);
+    expect(last!.results!.perCar.map((c) => c.title)).toEqual([1, 2, 3, 4, 5].map((n) => `Zor Araç ${n}`));
+    const s = await getTodayState(db, p, now, 'regular');
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.results).toBeNull();
+    expect(s.reveals).toEqual([]);
+  });
+
+  it('zor ranks only against zor players', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const a = randomUUID(), b = randomUUID(), c = randomUUID();
+    await insertGuesses([
+      ...zor.map((id, i) => guessRow(a, id, ZOR_PRICES[i], ZOR_PRICES[i])),
+      ...zor.map((id, i) => guessRow(b, id, ZOR_PRICES[i] * 2, ZOR_PRICES[i])),
+      ...reg.map((id, i) => guessRow(c, id, PRICES[i], PRICES[i])),
+    ]);
+    const r = await getDayResults(db, b, date, 'zor');
+    expect(r).toMatchObject({ players: 2, rank: 2 });
+  });
+
+  it('a replaced zor car keeps its guesses inside zor', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const p = randomUUID();
+    for (let i = 0; i < 5; i++) expectOk(await submitGuess(db, p, zor[i], ZOR_PRICES[i], now));
+    const pull = await db.from('cars').update({ status: 'pulled' }).eq('id', zor[4]);
+    if (pull.error) throw pull.error;
+    const ins = await db.from('cars').insert({
+      status: 'approved', mode: 'zor', play_date: date, position: 5, title: 'Zor Yedek', price: 950_000,
+      photos: [{ path: 'test/yedek.webp', width: 1280, height: 960 }],
+    }).select('id').single();
+    if (ins.error) throw ins.error;
+    const s = await getTodayState(db, p, now, 'zor');
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.results).not.toBeNull();
+    expect(s.cars.map((c) => c.id)).toEqual(zor);
+    expect(await submitGuess(db, p, ins.data.id as string, 950_000, now)).toEqual({ ok: false, error: 'not_found' });
+    const r = await getTodayState(db, p, now, 'regular');
+    if (r.status !== 'live') throw new Error('live');
+    expect(r.results).toBeNull();
+    expect(r.cars.map((c) => c.id)).toEqual(reg);
+  });
+
+  it('zor not_live with 4 zor cars', async () => {
+    await seedDay(db, date, PRICES);
+    await seedDay(db, date, ZOR_PRICES.slice(0, 4), { mode: 'zor' });
+    expect(await getTodayState(db, randomUUID(), now, 'zor')).toEqual({ status: 'not_live', date, mode: 'zor' });
+    expect(await isSetLive(db, date, 'zor')).toBe(false);
+    expect(await isSetLive(db, date, 'regular')).toBe(true);
   });
 });

@@ -13,7 +13,7 @@ export const car = (n: number): PublicCar => ({
 export const cars = [1, 2, 3].map(car);
 
 export const reveal = (n: number, price: number, guess: number, m: number): CarReveal => ({
-  carId: `car-${n}`, price, guess, multiplier: m,
+  carId: `car-${n}`, title: `Test Araba ${n}`, price, guess, multiplier: m,
   histogram: { bins: new Array(40).fill(1), dots: null, youPos: 0.47, total: 40 },
   rank: 4,
 });
@@ -26,7 +26,7 @@ export const results: DayResults = {
     { position: 3, title: "Test Araba 3", multiplier: 1.62, guess: 800000, price: 850000 },
   ],
 };
-export const live = (over: Partial<Extract<TodayState, { status: "live" }>> = {}): TodayState => ({
-  status: "live", date: "2026-12-07", cars, reveals: [], results: null, mosaic: null, ...over,
+export const live = (over: Partial<Extract<TodayState, { status: "live"; mode: "regular" }>> = {}): TodayState => ({
+  status: "live", date: "2026-12-07", mode: "regular", cars, reveals: [], results: null, mosaic: null, ...over,
 });
 

@@ -4,7 +4,7 @@ import { istanbulDate } from '@/lib/day';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { guessPosition, scorePosition } from '@/lib/histogram';
 import { multiplier } from '@/lib/scoring';
-import type { CarReveal, CarSpecs, DayMosaic, DayResults, PublicCar, TodayState } from '@/lib/types';
+import type { CarReveal, CarSpecs, DayMosaic, DayResults, Mode, PhotoCar, PublicCar, TodayState } from '@/lib/types';
 import { fingerprint, mosaicBase } from '@/server/mosaic/names';
 
 export type { Db };
@@ -29,6 +29,10 @@ export function photoUrl(db: Db, path: string): string {
   return db.storage.from('photos').getPublicUrl(path).data.publicUrl;
 }
 
+function toPhotoCar(db: Db, r: PublicCarRow): PhotoCar {
+  return { id: r.id, position: r.position, photos: (r.photos ?? []).map((p) => photoUrl(db, p.path)) };
+}
+
 function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
   return {
     id: r.id,
@@ -42,13 +46,13 @@ function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
   };
 }
 
-/** Regular cars of the day that count (approved or pulled), without prices. Zor cars are not part of this game. */
-async function loadDayCars(db: Db, date: string): Promise<PublicCarRow[]> {
+/** Cars of the day in this mode that count (approved or pulled), without prices. */
+async function loadDayCars(db: Db, date: string, mode: Mode): Promise<PublicCarRow[]> {
   const { data, error } = await db
     .from('cars')
     .select(PUBLIC_COLUMNS)
     .eq('play_date', date)
-    .eq('mode', 'regular')
+    .eq('mode', mode)
     .in('status', ['approved', 'pulled'])
     .order('position');
   if (error) throw error;
@@ -76,7 +80,7 @@ async function pickPlayerCars(db: Db, playerId: string, dayCars: PublicCarRow[])
 }
 
 /** Counted in SQL (`car_guess_stats`) so it stays correct past the API row cap. */
-async function buildReveal(db: Db, carId: string, playerId: string): Promise<CarReveal> {
+async function buildReveal(db: Db, carId: string, playerId: string, title: string): Promise<CarReveal> {
   const { data, error } = await db.rpc('car_guess_stats', { p_car: carId, p_player: playerId }).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('no stored guess for this player');
@@ -85,6 +89,7 @@ async function buildReveal(db: Db, carId: string, playerId: string): Promise<Car
   const guess = Number(row.guess);
   return {
     carId,
+    title,
     price,
     guess,
     multiplier: row.multiplier,
@@ -99,14 +104,14 @@ async function buildReveal(db: Db, carId: string, playerId: string): Promise<Car
 }
 
 /** Null unless the player has finished the day. Counts come from SQL (`day_score_stats`), not per-player rows. */
-export async function getDayResults(db: Db, playerId: string, date: string): Promise<DayResults | null> {
-  const statsRes = await db.rpc('day_score_stats', { d: date, p_player: playerId, p_mode: 'regular' }).single();
+export async function getDayResults(db: Db, playerId: string, date: string, mode: Mode = 'regular'): Promise<DayResults | null> {
+  const statsRes = await db.rpc('day_score_stats', { d: date, p_player: playerId, p_mode: mode }).single();
   if (statsRes.error) throw statsRes.error;
   const stats = statsRes.data as DayStatsRow;
   if (stats.score === null) return null;
 
   // The cars this player actually played (a replaced car they guessed stays theirs), then their prices.
-  const { cars } = await pickPlayerCars(db, playerId, await loadDayCars(db, date));
+  const { cars } = await pickPlayerCars(db, playerId, await loadDayCars(db, date, mode));
   const ids = cars.map((c) => c.id);
   const [priceRes, guessRes] = await Promise.all([
     db.from('cars').select('id, price').in('id', ids),
@@ -138,8 +143,8 @@ export async function getDayResults(db: Db, playerId: string, date: string): Pro
 }
 
 /** True when the player has a guess for every slot of the day (see `pickPlayerCars`). */
-async function hasFinishedDay(db: Db, playerId: string, date: string): Promise<boolean> {
-  const { cars, guessed } = await pickPlayerCars(db, playerId, await loadDayCars(db, date));
+async function hasFinishedDay(db: Db, playerId: string, date: string, mode: Mode): Promise<boolean> {
+  const { cars, guessed } = await pickPlayerCars(db, playerId, await loadDayCars(db, date, mode));
   return cars.length > 0 && guessed.size === cars.length;
 }
 
@@ -155,22 +160,33 @@ function dayMosaic(db: Db, date: string, dayCars: PublicCarRow[]): DayMosaic | n
   return { base: photoUrl(db, mosaicBase(date, fp)), start: photoUrl(db, first.path) };
 }
 
-export async function getTodayState(db: Db, playerId: string, now: Date = new Date()): Promise<TodayState> {
+/** Live when all 5 positions are held. A pulled car and its replacement share a position (migration 0006), so count positions. */
+function holdsFivePositions(dayCars: PublicCarRow[]): boolean {
+  return new Set(dayCars.map((c) => c.position)).size === 5;
+}
+
+export async function isSetLive(db: Db, date: string, mode: Mode): Promise<boolean> {
+  return holdsFivePositions(await loadDayCars(db, date, mode));
+}
+
+export async function getTodayState(db: Db, playerId: string, now: Date = new Date(), mode: Mode = 'regular'): Promise<TodayState> {
   const date = istanbulDate(now);
-  const dayCars = await loadDayCars(db, date);
-  // Live when all 5 positions are held. A pulled car and its replacement share a position (migration 0006), so count positions.
-  if (new Set(dayCars.map((c) => c.position)).size !== 5) return { status: 'not_live', date };
+  const dayCars = await loadDayCars(db, date, mode);
+  if (!holdsFivePositions(dayCars)) return { status: 'not_live', date, mode };
 
   const { cars: playable, guessed } = await pickPlayerCars(db, playerId, dayCars);
 
   const finished = playable.length > 0 && guessed.size === playable.length;
   const [reveals, results] = await Promise.all([
-    Promise.all(playable.filter((c) => guessed.has(c.id)).map((c) => buildReveal(db, c.id, playerId))),
-    finished ? getDayResults(db, playerId, date) : null,
+    Promise.all(playable.filter((c) => guessed.has(c.id)).map((c) => buildReveal(db, c.id, playerId, c.title))),
+    finished ? getDayResults(db, playerId, date, mode) : null,
   ]);
 
+  if (mode === 'zor') {
+    return { status: 'live', date, mode, cars: playable.map((c) => toPhotoCar(db, c)), reveals, results, mosaic: null };
+  }
   return {
-    status: 'live', date, cars: playable.map((c) => toPublicCar(db, c)), reveals, results, mosaic: dayMosaic(db, date, dayCars),
+    status: 'live', date, mode, cars: playable.map((c) => toPublicCar(db, c)), reveals, results, mosaic: dayMosaic(db, date, dayCars),
   };
 }
 
@@ -185,16 +201,16 @@ export async function submitGuess(
   | { ok: false; error: 'day_over' | 'not_found' | 'invalid_guess' }
 > {
   if (!UUID_RE.test(carId)) return { ok: false, error: 'not_found' };
-  const carRes = await db.from('cars').select('id, status, mode, play_date, position, price').eq('id', carId).maybeSingle();
+  const carRes = await db.from('cars').select('id, status, mode, play_date, position, price, title').eq('id', carId).maybeSingle();
   if (carRes.error) throw carRes.error;
   const car = carRes.data;
-  if (!car || car.status !== 'approved' || car.mode !== 'regular' || !car.play_date) return { ok: false, error: 'not_found' };
+  if (!car || car.status !== 'approved' || !car.play_date) return { ok: false, error: 'not_found' };
   if (car.play_date !== istanbulDate(now)) return { ok: false, error: 'day_over' };
   if (!Number.isInteger(guess) || guess < MIN_GUESS || guess > MAX_GUESS) {
     return { ok: false, error: 'invalid_guess' };
   }
   // A player who already guessed the car this one replaced keeps that guess for the slot: no second try.
-  const replaced = await db.from('cars').select('id').eq('play_date', car.play_date).eq('mode', 'regular').eq('position', car.position).eq('status', 'pulled');
+  const replaced = await db.from('cars').select('id').eq('play_date', car.play_date).eq('mode', car.mode).eq('position', car.position).eq('status', 'pulled');
   if (replaced.error) throw replaced.error;
   const replacedIds = (replaced.data ?? []).map((c) => c.id as string);
   if (replacedIds.length > 0) {
@@ -213,9 +229,9 @@ export async function submitGuess(
   if (ins.error) throw ins.error;
 
   const [reveal, finished] = await Promise.all([
-    buildReveal(db, carId, playerId),
-    hasFinishedDay(db, playerId, car.play_date),
+    buildReveal(db, carId, playerId, car.title as string),
+    hasFinishedDay(db, playerId, car.play_date, car.mode as Mode),
   ]);
-  const results = finished ? await getDayResults(db, playerId, car.play_date) : null;
+  const results = finished ? await getDayResults(db, playerId, car.play_date, car.mode as Mode) : null;
   return { ok: true, reveal, results };
 }

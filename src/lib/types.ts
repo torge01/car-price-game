@@ -8,14 +8,16 @@ export type CarSpecs = {
   range: string | null; fastChargeTime: string | null;
   paintedParts: string[]; changedParts: string[]; damageRecordTL: number | null;
 };
-export type PublicCar = {
-  id: string; position: number; title: string; city: string | null;
+export type Mode = 'regular' | 'zor';
+/** What zor mode sends before a guess: the photos (public URLs, in order) and nothing else. */
+export type PhotoCar = { id: string; position: number; photos: string[] };
+export type PublicCar = PhotoCar & {
+  title: string; city: string | null;
   district: string | null; listedOn: string | null; specs: CarSpecs;
-  photos: string[]; // public URLs, in order
 };
 export type GuessHistogram = { bins: number[]; dots: number[] | null; youPos: number; total: number };
 export type CarReveal = {
-  carId: string; price: number; guess: number; multiplier: number;
+  carId: string; title: string; price: number; guess: number; multiplier: number;
   histogram: GuessHistogram; rank: number | null;
 };
 export type DayResults = {
@@ -24,8 +26,9 @@ export type DayResults = {
   perCar: { position: number; title: string; multiplier: number; guess: number; price: number }[];
 };
 export type TodayState =
-  | { status: 'not_live'; date: string }
-  | { status: 'live'; date: string; cars: PublicCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: DayMosaic | null };
+  | { status: 'not_live'; date: string; mode: Mode }
+  | { status: 'live'; date: string; mode: 'regular'; cars: PublicCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: DayMosaic | null }
+  | { status: 'live'; date: string; mode: 'zor'; cars: PhotoCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: null };
 /** Where the day's start-screen mosaic images are (`<base>-tall.webp` …) and the photo its zoom starts from. */
 export type DayMosaic = { base: string; start: string };
 export type Box = { x: number; y: number; w: number; h: number }; // all 0..1, relative to image
