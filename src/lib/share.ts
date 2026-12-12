@@ -1,6 +1,6 @@
 import { formatDotDate, formatMultiplier, raceNumber } from "@/lib/format";
 import { strings } from "@/lib/strings";
-import type { DayResults } from "@/lib/types";
+import type { DayResults, Mode } from "@/lib/types";
 
 function square(m: number): string {
   if (m <= 1.15) return "🟩";
@@ -9,14 +9,14 @@ function square(m: number): string {
   return "🟥";
 }
 
-/** `date` is the ISO play date (YYYY-MM-DD). */
-export function shareText(date: string, results: DayResults, siteUrl: string): string {
+/** `date` is the ISO play date (YYYY-MM-DD). Zor shares name the mode after the app name. */
+export function shareText(date: string, results: DayResults, siteUrl: string, mode: Mode = "regular"): string {
   const squares = [...results.perCar]
     .sort((a, b) => a.position - b.position)
     .map((c) => square(c.multiplier))
     .join("");
   return [
-    `🚗 ${strings.appName} · ${formatDotDate(date)} · ${strings.race} ${raceNumber(date)}`,
+    `🚗 ${strings.appName}${mode === "zor" ? ` ${strings.zorTag}` : ""} · ${formatDotDate(date)} · ${strings.race} ${raceNumber(date)}`,
     strings.shareScore.replace("{s}", formatMultiplier(results.score)),
     "",
     squares,

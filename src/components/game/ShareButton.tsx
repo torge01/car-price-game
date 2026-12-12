@@ -4,15 +4,16 @@ import { useState } from "react";
 import type { DayResults } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { shareText } from "@/lib/share";
+import type { Mode } from "@/lib/types";
 
 const DEFAULT_CLASS =
   "flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 active:bg-indigo-700 lg:text-lg";
 
-export function ShareButton({ date, results, className = DEFAULT_CLASS }: { date: string; results: DayResults; className?: string }) {
+export function ShareButton({ date, results, className = DEFAULT_CLASS, mode }: { date: string; results: DayResults; className?: string; mode?: Mode }) {
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
-    const text = shareText(date, results, window.location.origin);
+    const text = shareText(date, results, window.location.origin, mode);
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ text });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { shareText } from "@/lib/share";
+import { raceNumber } from "@/lib/format";
 import type { DayResults } from "@/lib/types";
 
 const results = (ms: number[], score: number): DayResults => ({
@@ -23,5 +24,11 @@ describe("shareText", () => {
     const r = results([2.4, 1.0], 1.5);
     r.perCar = [r.perCar[0], r.perCar[1]].reverse();
     expect(shareText("2026-12-07", r, "u").split("\n")[3]).toBe("🟥🟩");
+  });
+  it("zor share text names the mode", () => {
+    const text = shareText("2026-12-07", results([1.09, 1.18, 1.62, 1.25, 2.4], 1.41), "https://example.com", "zor");
+    const lines = text.split("\n");
+    expect(lines[0]).toBe(`🚗 ¿Kaça Gider? Zor · 07.12.2026 · Yarış ${raceNumber("2026-12-07")}`);
+    expect(lines.slice(1)).toEqual(["Skorum: ×1,41", "", "🟩🟨🟧🟨🟥", "", "Sen kaç yapacaksın?", "https://example.com"]);
   });
 });
