@@ -215,7 +215,22 @@ describe('getPastDayState', () => {
     if (s?.status !== 'live') throw new Error('not live');
     expect(s.results).toEqual(await getDayResults(db, me, date));
     expect(s.results).not.toBeNull();
+    expect(s.resultsOnDay).toBe(true);
     for (const id of ids) expect(await submitLateGuess(db, me, id, 1000, now)).toEqual({ ok: false, error: 'not_found' });
+  });
+
+  it('a day finished late is not flagged as on the day', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const me = randomUUID();
+    await onDay(me, ids, 1.1, [0, 1]);
+    let s = await getPastDayState(db, me, date, 'regular', now);
+    if (s?.status !== 'live') throw new Error('not live');
+    expect(s.resultsOnDay).toBe(false); // nothing finished yet
+    for (const i of [2, 3, 4]) expectOk(await submitLateGuess(db, me, ids[i], PRICES[i], now));
+    s = await getPastDayState(db, me, date, 'regular', now);
+    if (s?.status !== 'live') throw new Error('not live');
+    expect(s.results).not.toBeNull();
+    expect(s.resultsOnDay).toBe(false); // partly on time, finished late
   });
 
   it('nobody played that day', async () => {

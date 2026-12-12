@@ -110,7 +110,7 @@ export function Game({ initial, zorOpen = false, past = false }: { initial: Toda
     body = (
       <>
         <TopBar label={`${formatDotDate(live.date)} · ${strings.race} ${raceNumber(live.date)}`} gear={null} />
-        <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} mode={live.mode} zorOpen={zorOpen} past={past} />
+        <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} mode={live.mode} zorOpen={zorOpen} past={past} onDay={live.resultsOnDay} />
       </>
     );
   } else if (current) {

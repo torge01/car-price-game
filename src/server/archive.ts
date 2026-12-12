@@ -26,11 +26,15 @@ async function loadPlayed(db: Db, playerId: string, dayCars: PublicCarRow[]): Pr
   return { ...choosePlayerCars(dayCars, new Set([...onDay, ...late])), onDay, late };
 }
 
+/** True when every slot was guessed on the day itself (no late guess in the mix). */
+function allGuessedOnDay(p: Played): boolean {
+  return p.cars.length > 0 && p.cars.every((c) => p.onDay.has(c.id));
+}
+
 /** The day's results once every slot is guessed: the stored on-day result if all guesses were on the day, else the archive one. */
 async function finishedResults(db: Db, playerId: string, date: string, mode: Mode, p: Played): Promise<DayResults | null> {
   if (p.cars.length === 0 || p.guessed.size !== p.cars.length) return null;
-  const allOnDay = p.cars.every((c) => p.onDay.has(c.id));
-  return allOnDay ? getDayResults(db, playerId, date, mode) : getPastDayResults(db, playerId, date, mode);
+  return allGuessedOnDay(p) ? getDayResults(db, playerId, date, mode) : getPastDayResults(db, playerId, date, mode);
 }
 
 /** A past day's score, counting this player's on-day and late guesses; the other players are the on-day ones only. */
@@ -79,10 +83,11 @@ export async function getPastDayState(
     finishedResults(db, playerId, date, mode, played),
   ]);
 
+  const resultsOnDay = results !== null && allGuessedOnDay(played);
   if (mode === 'zor') {
-    return { status: 'live', date, mode, cars: played.cars.map((c) => toPhotoCar(db, c)), reveals, results, mosaic: null };
+    return { status: 'live', date, mode, cars: played.cars.map((c) => toPhotoCar(db, c)), reveals, results, mosaic: null, resultsOnDay };
   }
-  return { status: 'live', date, mode, cars: played.cars.map((c) => toPublicCar(db, c)), reveals, results, mosaic: null };
+  return { status: 'live', date, mode, cars: played.cars.map((c) => toPublicCar(db, c)), reveals, results, mosaic: null, resultsOnDay };
 }
 
 export async function submitLateGuess(

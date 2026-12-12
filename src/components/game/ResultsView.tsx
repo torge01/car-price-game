@@ -109,9 +109,12 @@ type ResultsProps = {
   zorOpen?: boolean;
   /** A past (archive) day: no countdown or zor link, the back button goes to the archive. */
   past?: boolean;
+  /** With `past`: the results are the player's own on-day play, so they get the normal wording and share text. */
+  onDay?: boolean;
 };
 
-export function ResultsView({ date, results, celebrate = false, mode = "regular", zorOpen = false, past = false }: ResultsProps) {
+export function ResultsView({ date, results, celebrate = false, mode = "regular", zorOpen = false, past = false, onDay = false }: ResultsProps) {
+  const late = past && !onDay; // only a late play gets the "if you had played that day" wording
   const { players, histogram } = results;
   const cars = [...results.perCar].sort((a, b) => a.position - b.position);
   const rowsEndAt = celebrate ? rowTimeline(cars, true).endMs + 150 : 0;
@@ -126,9 +129,9 @@ export function ResultsView({ date, results, celebrate = false, mode = "regular"
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2.5 px-4 pb-4 pt-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8 lg:px-10 lg:py-8">
         <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-5">
           <div className="order-1">
-            <ScoreCard results={results} revealAt={heroAt} tag={mode === "zor" ? strings.zorTag : undefined} past={past} />
+            <ScoreCard results={results} revealAt={heroAt} tag={mode === "zor" ? strings.zorTag : undefined} past={late} />
           </div>
-          <section aria-label={past ? strings.archiveChartLabel : strings.scoreChartLabel} style={{ "--chart-delay": `${heroAt + 250}ms` } as CSSProperties}
+          <section aria-label={late ? strings.archiveChartLabel : strings.scoreChartLabel} style={{ "--chart-delay": `${heroAt + 250}ms` } as CSSProperties}
             className="order-2 flex min-h-[112px] flex-1 flex-col rounded-3xl border border-hairline bg-panel px-4 pb-2 pt-3 lg:max-h-[340px] lg:px-6 lg:py-5">
             <ScoreHill bins={histogram.bins} youPos={histogram.youPos} score={results.score} players={players} />
           </section>
@@ -147,7 +150,7 @@ export function ResultsView({ date, results, celebrate = false, mode = "regular"
             <Link href="/zor" className="order-5 text-center text-base font-bold text-yellow-400 hover:underline">{strings.zorResultsLink}</Link>
           )}
           <div className="order-5 grid shrink-0 grid-cols-[1.4fr_1fr] gap-3">
-            <ShareButton date={date} results={results} mode={mode} past={past}
+            <ShareButton date={date} results={results} mode={mode} past={late}
               className="flex h-13 items-center justify-center gap-2 rounded-full bg-indigo-600 text-base font-semibold text-white shadow-lg shadow-indigo-600/40 transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/40" />
             <Link href={past ? "/gecmis" : "/"}
               className="flex h-13 items-center justify-center gap-2 rounded-full border border-white/15 bg-panel text-base font-semibold text-indigo-200 transition hover:bg-panel-raised focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200/30">

@@ -27,7 +27,8 @@ describe("/gecmis/[date] pages", () => {
   });
   it("renders the regular game for a live day", async () => {
     getPastDayState.mockResolvedValue(live("regular"));
-    await PastDayGame({ date: "2026-12-10" });
+    const el = await PastDayGame({ date: "2026-12-10" });
+    expect((el as { props: { past?: boolean } }).props.past).toBe(true);
     expect(redirect).not.toHaveBeenCalled();
     expect(getPastDayState.mock.calls[0].slice(2, 4)).toEqual(["2026-12-10", "regular"]);
   });
@@ -36,7 +37,8 @@ describe("/gecmis/[date] pages", () => {
     await expect(PastZorGame({ date: "2026-12-10" })).rejects.toThrow(SENTINEL);
     expect(redirect).toHaveBeenCalledWith("/gecmis");
     getPastDayState.mockResolvedValue(live("zor"));
-    await PastZorGame({ date: "2026-12-10" });
+    const zel = await PastZorGame({ date: "2026-12-10" });
+    expect((zel as { props: { past?: boolean } }).props.past).toBe(true);
     expect(getPastDayState.mock.calls[1].slice(2, 4)).toEqual(["2026-12-10", "zor"]);
   });
 });

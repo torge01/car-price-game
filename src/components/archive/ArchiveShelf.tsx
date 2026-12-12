@@ -15,7 +15,7 @@ function Right({ set }: { set: ShelfSet }) {
 
 export function ArchiveShelf({ days }: { days: ShelfDay[] }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-ink text-white">
+    <div className="flex min-h-dvh flex-col bg-night text-white">
       <TopBar label={strings.archiveTitle} gear={null} />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-6">
         {days.length === 0 && <p className="py-10 text-center text-indigo-200/70">{strings.archiveEmpty}</p>}

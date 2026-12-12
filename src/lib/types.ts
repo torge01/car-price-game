@@ -30,10 +30,11 @@ export type DayResults = {
   histogram: { bins: number[]; youPos: number };
   perCar: { position: number; title: string; multiplier: number; guess: number; price: number }[];
 };
+/** `resultsOnDay` (archive only): every guess behind `results` was made on the day, so they are the stored on-day result, not a late play. */
 export type TodayState =
   | { status: 'not_live'; date: string; mode: Mode }
-  | { status: 'live'; date: string; mode: 'regular'; cars: PublicCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: DayMosaic | null }
-  | { status: 'live'; date: string; mode: 'zor'; cars: PhotoCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: null };
+  | { status: 'live'; date: string; mode: 'regular'; cars: PublicCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: DayMosaic | null; resultsOnDay?: boolean }
+  | { status: 'live'; date: string; mode: 'zor'; cars: PhotoCar[]; reveals: CarReveal[]; results: DayResults | null; mosaic: null; resultsOnDay?: boolean };
 /** Where the day's start-screen mosaic images are (`<base>-tall.webp` …) and the photo its zoom starts from. */
 export type DayMosaic = { base: string; start: string };
 export type Box = { x: number; y: number; w: number; h: number }; // all 0..1, relative to image

@@ -336,5 +336,31 @@ describe("Game", () => {
       expect(screen.getByRole("link", { name: strings.archiveTitle }).getAttribute("href")).toBe("/gecmis");
       expect(screen.queryByRole("link", { name: strings.anaSayfa })).toBeNull();
     });
+    it("results finished on the day: normal wording, still the archive link and no countdown", () => {
+      render(<Game initial={pastLive({ reveals: all, results, resultsOnDay: true })} past zorOpen />);
+      expect(screen.getByText(/2\.418 kişiden/).textContent).toBe("2.418 kişiden 532. oldun");
+      expect(screen.queryByText(/O gün oynasaydın/)).toBeNull();
+      expect(screen.getByRole("region", { name: strings.scoreChartLabel })).toBeTruthy();
+      expect(screen.queryByText(strings.countdownTitle)).toBeNull();
+      expect(screen.getByRole("link", { name: strings.archiveTitle }).getAttribute("href")).toBe("/gecmis");
+      expect(screen.queryByRole("link", { name: strings.anaSayfa })).toBeNull();
+    });
+    it("shares an on-day result without the archive tag, a late one with it", async () => {
+      const share = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "share", { value: share, configurable: true });
+      try {
+        render(<Game initial={pastLive({ reveals: all, results, resultsOnDay: true })} past />);
+        fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.paylas) }));
+        await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+        expect(share.mock.calls[0][0].text).not.toContain(strings.archiveShareTag);
+        cleanup();
+        render(<Game initial={pastLive({ reveals: all, results })} past />);
+        fireEvent.click(screen.getByRole("button", { name: new RegExp(strings.paylas) }));
+        await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+        expect(share.mock.calls[1][0].text).toContain(strings.archiveShareTag);
+      } finally {
+        delete (navigator as unknown as { share?: unknown }).share;
+      }
+    });
   });
 });

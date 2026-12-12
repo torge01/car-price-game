@@ -37,4 +37,8 @@ describe("shareText", () => {
     expect(shareText("2026-12-10", r, "https://x.y", "regular", true).split("\n")[0]).toBe("🚗 ¿Kaça Gider? · 10.12.2026 · Yarış #01 · Geçmiş gün");
     expect(shareText("2026-12-10", r, "https://x.y", "zor", true).split("\n")[0]).toBe("🚗 ¿Kaça Gider? Zor · 10.12.2026 · Yarış #01 · Geçmiş gün");
   });
+  it("an on-day result opened from the archive has no archive tag", () => {
+    const r = results([1.09, 1.18, 1.62, 1.25, 2.4], 1.41);
+    expect(shareText("2026-12-10", r, "https://x.y", "regular", false).split("\n")[0]).toBe("🚗 ¿Kaça Gider? · 10.12.2026 · Yarış #01");
+  });
 });
