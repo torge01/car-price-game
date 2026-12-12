@@ -52,6 +52,41 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Günlük Karnen" })).toBeVisible();
 });
 
+test("play the zor set from the start screen", async ({ page }) => {
+  await page.goto("/");
+  const door = page.getByRole("link", { name: /Zor mod.*sadece foto/ });
+  await expect(door).toBeVisible();
+  await door.click();
+  await expect(page).toHaveURL(/\/zor$/);
+  await expect(page.getByText("Araba 1 / 5")).toBeVisible();
+  await expect(page.getByText("Zor", { exact: true })).toBeVisible();
+  await expect(page.getByText("Marka", { exact: true })).toHaveCount(0);
+  await noHorizontalScroll(page);
+
+  const guesses = ["1400000", "900000", "1000000", "700000", "2500000"];
+  for (let i = 0; i < guesses.length; i++) {
+    await page.getByRole("textbox").fill(guesses[i]);
+    await page.getByRole("button", { name: "Kaça Gider" }).click();
+    await expect(page.getByText("İlan fiyatı", { exact: true })).toBeVisible();
+    await expect(page.getByText(`Zor Araç ${i + 1}`)).toBeVisible();
+    const last = i === guesses.length - 1;
+    await page.getByRole("button", { name: last ? "Piyasa Bilgini Gör" : "Sonraki İlan →" }).click();
+  }
+
+  await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
+  await expect(page.getByText("Zor", { exact: true }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Ana sayfa" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const done = page.getByRole("link", { name: /Zor mod.*×\d+,\d\d/ });
+  await expect(done).toBeVisible();
+  await expect(done).toHaveAttribute("href", "/zor");
+});
+
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
