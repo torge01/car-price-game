@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-12; Chat 13 step 0 live)
+## Where things stand (2026-12-12; Chat 13 step 1 zor mod live)
 
 - `main` is Chat 11 (start-screen photomosaic as a poster, live 2026-12-11: 442 tests, lint, build and e2e green) on top of Chat 10 (curve always shown) and Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
@@ -78,7 +78,9 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - How the owner adds zor cars: upload as usual, then on the car page pick "Oyun: Zor", a day and a slot 1–5, approve. A day's zor set goes live when its 5 slots are held.
 - Texts are placeholders (docs/text-review.md "Zor mod" Z1–Z9). v0 Prompts 7–8 (docs/design-prompts.md) wait for the owner's design; port that branch onto StartScreen, PhotoOnlyView, TopBar, RevealView, ResultsView as-is.
 - Deferred minors (owner may batch later): results top bar has no Zor tag (it is on the score card); admin car preview shows the full listing for zor cars; "Zor 0/5" shown on empty days.
-- NEXT after step 1 is live: step 2 (archive), its own plan from spec §6.
+- Owner polish after trying the preview (Chat 13): the door is red, says only "Kendini Zorlamak Mı İstiyorsun?" (no subtitle until started) with a caution sign on its corner (`src/components/game/CautionSign.tsx`, drawn by us); the zor top bar and results score card show "⚠ Hard Mode" (stacked above "Araba N / 5" under 640px so the title keeps one line at 360px). The share line still says "Zor" (`strings.zorShareTag`); the owner only asked about the game screen.
+- DONE 2026-12-12: step 1 LIVE. main fast-forwarded to efabd0e; live `/`, `/oyna`, `/zor` checked (door, Hard Mode tag, car 1/5). The owner's 5 zor cars for 12.12.2026 were approved on the preview (same DB). The extension still opens the car page on the live admin, which now has the "Oyun" select.
+- NEXT: step 2 (archive), its own plan from spec §6. Optional: port the owner's v0 design for Prompts 7–8 if they still want one.
 
 ## Chat 12 — New texts, dark screens, gearbox, results show: DONE and live (2026-12-12)
 
