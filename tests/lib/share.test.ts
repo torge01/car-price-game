@@ -31,4 +31,10 @@ describe("shareText", () => {
     expect(lines[0]).toBe(`🚗 ¿Kaça Gider? Zor · 07.12.2026 · Yarış ${raceNumber("2026-12-07")}`);
     expect(lines.slice(1)).toEqual(["Skorum: ×1,41", "", "🟩🟨🟧🟨🟥", "", "Sen kaç yapacaksın?", "https://example.com"]);
   });
+  it("past day share text ends the first line with the archive tag", () => {
+    const r = results([1.09, 1.18, 1.62, 1.25, 2.4], 1.41);
+    expect(raceNumber("2026-12-10")).toBe("#01");
+    expect(shareText("2026-12-10", r, "https://x.y", "regular", true).split("\n")[0]).toBe("🚗 ¿Kaça Gider? · 10.12.2026 · Yarış #01 · Geçmiş gün");
+    expect(shareText("2026-12-10", r, "https://x.y", "zor", true).split("\n")[0]).toBe("🚗 ¿Kaça Gider? Zor · 10.12.2026 · Yarış #01 · Geçmiş gün");
+  });
 });

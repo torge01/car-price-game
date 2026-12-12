@@ -12,11 +12,12 @@ import { RevealView } from "./RevealView";
 import { ResultsView } from "./ResultsView";
 import { TopBar } from "./TopBar";
 
-export function Game({ initial, zorOpen = false }: { initial: TodayState; zorOpen?: boolean }) {
+export function Game({ initial, zorOpen = false, past = false }: { initial: TodayState; zorOpen?: boolean; past?: boolean }) {
   const router = useRouter();
   const live = initial.status === "live" ? initial : null;
   const zor = live?.mode === "zor";
   const tag = zor ? strings.zorTag : undefined;
+  const note = past && live ? `${formatDotDate(live.date)} · ${strings.race} ${raceNumber(live.date)}` : undefined;
   const [reveals, setReveals] = useState<CarReveal[]>(live?.reveals ?? []);
   const [results, setResults] = useState<DayResults | null>(live?.results ?? null);
   // Confetti only when the player finishes the day here, not when they come back to look at their results.
@@ -52,7 +53,7 @@ export function Game({ initial, zorOpen = false }: { initial: TodayState; zorOpe
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch("/api/guess", {
+      const res = await fetch(past ? "/api/late-guess" : "/api/guess", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ carId, guess: value }),
@@ -95,11 +96,12 @@ export function Game({ initial, zorOpen = false }: { initial: TodayState; zorOpe
     body = (
       <>
         {/* After the last guess the engine cools down (rev bar drops, plate cools). */}
-        <TopBar label={`${strings.carOf} ${index + 1} / ${total}`} gear={index + 1} cooling={allReveals.length >= total} tag={tag} />
+        <TopBar label={`${strings.carOf} ${index + 1} / ${total}`} gear={index + 1} cooling={allReveals.length >= total} tag={tag} note={note} />
         <RevealView
           reveal={showing}
           title={zor ? showing.title : undefined}
           isLast={allReveals.length >= total}
+          past={past}
           onNext={() => setShowing(null)}
         />
       </>
@@ -108,13 +110,13 @@ export function Game({ initial, zorOpen = false }: { initial: TodayState; zorOpe
     body = (
       <>
         <TopBar label={`${formatDotDate(live.date)} · ${strings.race} ${raceNumber(live.date)}`} gear={null} />
-        <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} mode={live.mode} zorOpen={zorOpen} />
+        <ResultsView date={live.date} results={shownResults} celebrate={!finishedBefore} mode={live.mode} zorOpen={zorOpen} past={past} />
       </>
     );
   } else if (current) {
     body = (
       <>
-        <TopBar label={`${strings.carOf} ${cars.indexOf(current) + 1} / ${total}`} gear={cars.indexOf(current) + 1} tag={tag} />
+        <TopBar label={`${strings.carOf} ${cars.indexOf(current) + 1} / ${total}`} gear={cars.indexOf(current) + 1} tag={tag} note={note} />
         {guessArea(current)}
       </>
     );

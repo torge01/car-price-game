@@ -10,6 +10,8 @@ import { MiniSpeedometer } from "./reveal/MiniSpeedometer";
 import { useCountUp } from "./results/useCountUp";
 
 type Props = {
+  /** A past (archive) day: the rank line says "if you had played that day". */
+  past?: boolean;
   reveal: CarReveal;
   isLast: boolean;
   onNext: () => void;
@@ -91,7 +93,7 @@ function DiffBadge({ direction, missText, multiplier }: { direction: Direction; 
   );
 }
 
-export function RevealView({ reveal, isLast, onNext, title }: Props) {
+export function RevealView({ reveal, isLast, onNext, title, past = false }: Props) {
   const { price, guess, multiplier, histogram, rank } = reveal;
   const { total } = histogram;
   const direction = directionOf(guess, price, multiplier);
@@ -125,7 +127,7 @@ export function RevealView({ reveal, isLast, onNext, title }: Props) {
           <PriceHill price={price} guess={guess} bins={histogram.bins} dots={histogram.dots} youPos={histogram.youPos} total={total} rank={rank} />
         )}
         {total > 1 && rank !== null && (
-          <RankLine n={total.toLocaleString("tr-TR")} rank={rank} pill
+          <RankLine n={total.toLocaleString("tr-TR")} rank={rank} pill template={past ? strings.archiveRankLine : undefined}
             className="mt-auto text-center text-base font-semibold [&>b]:ml-1 [&>b]:mr-0.5 [&>b]:inline-block [&>b]:rounded-lg [&>b]:bg-yellow-400 [&>b]:px-2 [&>b]:py-0.5 [&>b]:text-night [&>b]:tabular-nums" />
         )}
 

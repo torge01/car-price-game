@@ -43,4 +43,14 @@ describe("top bar (v0 gearbox design)", () => {
     expect(container.querySelector("header svg[data-caution]")).toBeTruthy();
     expect(screen.getByText("Araba 1 / 5")).toBeTruthy();
   });
+
+  it("shows a note under the label, also together with a tag", () => {
+    render(<TopBar label="Araba 1 / 5" gear={1} note="10.12.2026 · Yarış #01" />);
+    expect(screen.getByText("10.12.2026 · Yarış #01")).toBeTruthy();
+    cleanup();
+    render(<TopBar label="Araba 1 / 5" gear={1} tag="Hard Mode" note="10.12.2026 · Yarış #01" />);
+    expect(screen.getByText("Hard Mode")).toBeTruthy();
+    expect(screen.getByText("Araba 1 / 5")).toBeTruthy();
+    expect(screen.getByText("10.12.2026 · Yarış #01")).toBeTruthy();
+  });
 });

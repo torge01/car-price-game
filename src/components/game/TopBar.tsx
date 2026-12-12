@@ -22,9 +22,11 @@ type Props = {
   cooling?: boolean;
   /** Hard-mode tag next to the label (e.g. "Hard Mode"), shown with the caution sign. */
   tag?: string;
+  /** Small second line under the label (e.g. the date and race number of a past day). */
+  note?: string;
 };
 
-export function TopBar({ label, gear, cooling = false, tag }: Props) {
+export function TopBar({ label, gear, cooling = false, tag, note }: Props) {
   const g = gear === null ? null : Math.min(Math.max(gear, 1), 5);
   const split = strings.appName.lastIndexOf(strings.appNameAccent);
   return (
@@ -45,9 +47,10 @@ export function TopBar({ label, gear, cooling = false, tag }: Props) {
       </Link>
       {/* With a tag, the tag sits above the label on phones (side by side from sm up), so the title keeps one line. */}
       <p className={`whitespace-nowrap text-sm font-bold tabular-nums text-indigo-200${g === null ? " text-right" : ""}${
-        tag ? " flex flex-col items-center gap-0.5 leading-tight sm:flex-row sm:gap-2" : ""}`} aria-live="polite">
+        note ? " flex flex-col items-center gap-0.5 leading-tight" : tag ? " flex flex-col items-center gap-0.5 leading-tight sm:flex-row sm:gap-2" : ""}`} aria-live="polite">
         {tag && <HardModeTag label={tag} small />}
         {label}
+        {note && <span className="text-[10px] font-semibold text-indigo-300">{note}</span>}
       </p>
       {g !== null && <div className="flex items-center justify-end gap-2">
         {g === 5 && !cooling && <SlowDownSign />}

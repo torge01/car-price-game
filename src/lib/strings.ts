@@ -22,6 +22,16 @@ export const strings = {
   zorTag: "Hard Mode",
   /** The mode word in the share line (the game shows zorTag; the owner asked only for the game screen). */
   zorShareTag: "Zor",
+  // Archive (placeholders the owner reviews).
+  archiveTitle: "Geçmiş günler",
+  archiveDoorSub: "son 30 gün",
+  archiveEmpty: "Henüz geçmiş gün yok",
+  archivePlay: "Oyna",
+  archiveContinue: "Devam",
+  archiveRegular: "Normal",
+  archiveRankLine: "O gün oynasaydın {n} kişiden {rank}. olurdun",
+  archiveChartLabel: "O günün oyuncularına göre",
+  archiveShareTag: "Geçmiş gün",
   zorHint: "Sadece fotoğraflara bak, fiyatı tahmin et",
   zorResultsLink: "Daha zoruna var mısın? →",
   errorEmpty: "Bir fiyat gir",

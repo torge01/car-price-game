@@ -10,13 +10,13 @@ function square(m: number): string {
 }
 
 /** `date` is the ISO play date (YYYY-MM-DD). Zor shares name the mode after the app name. */
-export function shareText(date: string, results: DayResults, siteUrl: string, mode: Mode = "regular"): string {
+export function shareText(date: string, results: DayResults, siteUrl: string, mode: Mode = "regular", past = false): string {
   const squares = [...results.perCar]
     .sort((a, b) => a.position - b.position)
     .map((c) => square(c.multiplier))
     .join("");
   return [
-    `🚗 ${strings.appName}${mode === "zor" ? ` ${strings.zorShareTag}` : ""} · ${formatDotDate(date)} · ${strings.race} ${raceNumber(date)}`,
+    `🚗 ${strings.appName}${mode === "zor" ? ` ${strings.zorShareTag}` : ""} · ${formatDotDate(date)} · ${strings.race} ${raceNumber(date)}${past ? ` · ${strings.archiveShareTag}` : ""}`,
     strings.shareScore.replace("{s}", formatMultiplier(results.score)),
     "",
     squares,

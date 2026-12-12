@@ -52,7 +52,7 @@ function InsiderIcon() {
   );
 }
 
-function ScoreCard({ results, revealAt, tag }: { results: DayResults; revealAt: number; tag?: string }) {
+function ScoreCard({ results, revealAt, tag, past }: { results: DayResults; revealAt: number; tag?: string; past?: boolean }) {
   const { score, rank, players } = results;
   const top = isTopTier(rank, players);
   const shown = useCountUp(score, 1000, 1, revealAt + 150);
@@ -93,7 +93,7 @@ function ScoreCard({ results, revealAt, tag }: { results: DayResults; revealAt: 
             <span className="sr-only">{formatMultiplier(score)}</span>
           </p>
           {rank !== null && (
-            <RankLine n={players.toLocaleString("tr-TR")} rank={rank} pill
+            <RankLine n={players.toLocaleString("tr-TR")} rank={rank} pill template={past ? strings.archiveRankLine : undefined}
               className="self-start whitespace-nowrap rounded-full bg-yellow-400 px-2.5 py-1 text-xs font-semibold text-night lg:text-sm [&>b]:font-black" />
           )}
         </div>
@@ -107,9 +107,11 @@ type ResultsProps = {
   mode?: Mode;
   /** A zor set is live today (the page decides). The link shows on the regular results only. */
   zorOpen?: boolean;
+  /** A past (archive) day: no countdown or zor link, the back button goes to the archive. */
+  past?: boolean;
 };
 
-export function ResultsView({ date, results, celebrate = false, mode = "regular", zorOpen = false }: ResultsProps) {
+export function ResultsView({ date, results, celebrate = false, mode = "regular", zorOpen = false, past = false }: ResultsProps) {
   const { players, histogram } = results;
   const cars = [...results.perCar].sort((a, b) => a.position - b.position);
   const rowsEndAt = celebrate ? rowTimeline(cars, true).endMs + 150 : 0;
@@ -124,34 +126,36 @@ export function ResultsView({ date, results, celebrate = false, mode = "regular"
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2.5 px-4 pb-4 pt-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8 lg:px-10 lg:py-8">
         <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-5">
           <div className="order-1">
-            <ScoreCard results={results} revealAt={heroAt} tag={mode === "zor" ? strings.zorTag : undefined} />
+            <ScoreCard results={results} revealAt={heroAt} tag={mode === "zor" ? strings.zorTag : undefined} past={past} />
           </div>
-          <section aria-label={strings.scoreChartLabel} style={{ "--chart-delay": `${heroAt + 250}ms` } as CSSProperties}
+          <section aria-label={past ? strings.archiveChartLabel : strings.scoreChartLabel} style={{ "--chart-delay": `${heroAt + 250}ms` } as CSSProperties}
             className="order-2 flex min-h-[112px] flex-1 flex-col rounded-3xl border border-hairline bg-panel px-4 pb-2 pt-3 lg:max-h-[340px] lg:px-6 lg:py-5">
             <ScoreHill bins={histogram.bins} youPos={histogram.youPos} score={results.score} players={players} />
           </section>
-          <div className="order-4">
-            <Countdown variant="night" />
-          </div>
+          {!past && (
+            <div className="order-4">
+              <Countdown variant="night" />
+            </div>
+          )}
         </div>
 
         <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:justify-between lg:gap-5">
           <div className="order-3">
             <CarRows cars={cars} show={celebrate} />
           </div>
-          {mode === "regular" && zorOpen && (
+          {!past && mode === "regular" && zorOpen && (
             <Link href="/zor" className="order-5 text-center text-base font-bold text-yellow-400 hover:underline">{strings.zorResultsLink}</Link>
           )}
           <div className="order-5 grid shrink-0 grid-cols-[1.4fr_1fr] gap-3">
-            <ShareButton date={date} results={results} mode={mode}
+            <ShareButton date={date} results={results} mode={mode} past={past}
               className="flex h-13 items-center justify-center gap-2 rounded-full bg-indigo-600 text-base font-semibold text-white shadow-lg shadow-indigo-600/40 transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/40" />
-            <Link href="/"
+            <Link href={past ? "/gecmis" : "/"}
               className="flex h-13 items-center justify-center gap-2 rounded-full border border-white/15 bg-panel text-base font-semibold text-indigo-200 transition hover:bg-panel-raised focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200/30">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"
                 strokeLinejoin="round" aria-hidden="true">
                 <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
               </svg>
-              {strings.anaSayfa}
+              {past ? strings.archiveTitle : strings.anaSayfa}
             </Link>
           </div>
         </div>

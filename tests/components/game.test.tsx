@@ -312,4 +312,29 @@ describe("Game", () => {
       expect(screen.queryByRole("link", { name: strings.zorResultsLink })).toBeNull();
     });
   });
+
+  describe("past day", () => {
+    const pastLive = (over: Record<string, unknown> = {}) => live({ date: "2026-12-10", ...over } as never);
+    const all = cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06));
+
+    it("posts the guess to /api/late-guess and shows the date note", async () => {
+      const fetchMock = respond(200, { reveal: reveal(1, 1650000, 1400000, 1.18), results: null });
+      vi.stubGlobal("fetch", fetchMock);
+      render(<Game initial={pastLive()} past />);
+      expect(screen.getByText("10.12.2026 · Yarış #01")).toBeTruthy();
+      guess("1400000");
+      await waitFor(() => expect(screen.getByText("1.650.000 TL")).toBeTruthy());
+      expect(fetchMock.mock.calls[0][0]).toBe("/api/late-guess");
+      expect(screen.getByText("10.12.2026 · Yarış #01")).toBeTruthy();
+      expect(screen.getByText(/40 kişiden/).textContent).toBe("O gün oynasaydın 40 kişiden 4. olurdun");
+    });
+    it("results: archive rank line, no countdown, no zor link, link to the archive", () => {
+      render(<Game initial={pastLive({ reveals: all, results })} past zorOpen />);
+      expect(screen.getByText(/2\.418 kişiden/).textContent).toBe("O gün oynasaydın 2.418 kişiden 532. olurdun");
+      expect(screen.queryByText(strings.countdownTitle)).toBeNull();
+      expect(screen.queryByRole("link", { name: strings.zorResultsLink })).toBeNull();
+      expect(screen.getByRole("link", { name: strings.archiveTitle }).getAttribute("href")).toBe("/gecmis");
+      expect(screen.queryByRole("link", { name: strings.anaSayfa })).toBeNull();
+    });
+  });
 });
