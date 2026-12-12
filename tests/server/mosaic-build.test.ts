@@ -146,3 +146,15 @@ describe('fingerprint', () => {
     expect(fingerprint([car('x.webp')])).toMatch(/^[0-9a-f]{12}$/);
   });
 });
+
+describe('zor cars (step 0)', () => {
+  it('a zor set on the same day does not change the mosaic', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    const before = await loadMosaicDay(db, date);
+    await seedDay(db, date, PRICES, { mode: 'zor' });
+    const after = await loadMosaicDay(db, date);
+    expect(after.complete).toBe(true);
+    expect(after.cars.map((c) => c.id)).toEqual(reg);
+    expect(fingerprint(after.cars)).toBe(fingerprint(before.cars));
+  });
+});

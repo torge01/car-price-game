@@ -25,7 +25,7 @@ function toCar(r: Row): MosaicCar {
   return { id: r.id, position: r.position, photos };
 }
 
-/** Approved cars of each date, in position order; complete = all 5 positions held by an approved car. */
+/** Approved regular cars of each date, in position order; complete = all 5 positions held by an approved car. */
 async function loadMosaicDays(db: Db, dates: string[]): Promise<Map<string, { cars: MosaicCar[]; complete: boolean }>> {
   const out = new Map<string, { cars: MosaicCar[]; complete: boolean }>();
   if (dates.length === 0) return out;
@@ -33,6 +33,7 @@ async function loadMosaicDays(db: Db, dates: string[]): Promise<Map<string, { ca
     .from('cars')
     .select('id, position, play_date, photos')
     .eq('status', 'approved')
+    .eq('mode', 'regular')
     .in('play_date', dates)
     .order('position');
   if (error) throw error;
