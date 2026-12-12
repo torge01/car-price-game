@@ -261,8 +261,8 @@ The Turkish texts below are **placeholders**: change them in the prompt before s
 
 ```
 New feature for the "¿Kaça Gider?" game: besides the daily 5 cars there is now a second daily mini-game, "Zor mod"
-(hard mode): 5 different cars every day, guessed from the PHOTOS ONLY (no title, no details). Later there will also
-be a past-days archive. Redesign the bottom part of the START screen (attached) so it offers the main game plus
+(hard mode): 5 different cars every day, guessed from the PHOTOS ONLY (no title, no details). There is also
+a past-days archive. Redesign the bottom part of the START screen (attached) so it offers the main game plus
 smaller "doors" to the extra modes. Keep everything else on the start screen exactly as it is (the photomosaic
 poster, the title, the date line "12.12.2026 · Yarış #03", the how-to lines, the soft dark fades).
 
@@ -273,8 +273,8 @@ doors side by side, clearly secondary but inviting:
   2. in progress: "3 / 5"
   3. finished: shows the player's zor score, e.g. "×1,62"
   4. no zor cars today: "Bugün zor mod yok", dimmed, not tappable
-- Geçmiş günler: title "Geçmiş günler", subtitle "son 30 gün", a small calendar icon. It arrives in a later
-  version: with archiveEnabled false it is not shown at all and the Zor door takes the full width. Design both.
+- Geçmiş günler: title "Geçmiş günler", subtitle "son 30 gün", a small calendar icon. It is now built (Prompt 9
+  designs its page): with archiveEnabled false it is not shown at all and the Zor door takes the full width. Design both.
 
 The main game also has states today: before playing ("Günün Galerisini Gez"), in progress (dots + "Devam et"),
 finished (score "×1,44", rank pill, countdown, "Eğlenceyi Yay" + "Sonuçları gör"). The doors sit under each of
@@ -302,4 +302,39 @@ results screen). Give them a clear "Zor" identity without a new style:
 
 Show: guess screen at car 2 (phone 375×812 and computer 1440×900), answer card with a long title, results hero.
 Props: same as the existing screens plus mode: "regular" | "zor" and, for the answer card, title: string.
+```
+
+## Prompt 9: the archive page and the past-day marks
+
+```
+New screens for the "¿Kaça Gider?" game: the past-days archive ("Geçmiş günler"): players can play any of the last
+30 days they missed, both the Normal set and the Hard Mode set. The home door for it ("Geçmiş günler · son 30 gün",
+calendar icon) was already designed in Prompt 7: do not redesign it. Keep the dark look (page #0e0838, cards
+#1e1b4b / #221d5c, indigo-600 and yellow-400 accents, Arial only).
+
+1. The shelf page "Geçmiş günler" (phone 375×812 and computer 1440×900). Top bar with the title "Geçmiş günler", then a
+   vertical list of day cards, newest first. Each card: a heading "11.12.2026 · Yarış #02", then up to two rows:
+   - a "Normal" row,
+   - a Hard Mode row (use the same caution-sign tag as the Zor screens instead of the word).
+   A day may have no Hard Mode row (that set was not live). Each row is tappable and shows on its right side one of
+   three states (show all):
+   1. not started: "Oyna"
+   2. in progress: "Devam · 3 / 5"
+   3. finished: the score, e.g. "×1,44" (yellow)
+   Under the list a small "Ana sayfa" link. Empty state: a calm centred line "Henüz geçmiş gün yok".
+
+2. The top bar on a past day's guess screen: under "Araba 2 / 5" a small second line with the day's date and race
+   number, "11.12.2026 · Yarış #02" (about 10px, indigo-300, centred). It must not push the gearbox counter around;
+   works together with the Hard Mode tag.
+
+3. The results screen of a past day: same screen as today's, with these differences. The rank pill says "O gün
+   oynasaydın 1.204 kişiden 37. olurdun" (it is a "what if", not a real rank). The chart's caption says "O günün
+   oyuncularına göre". No countdown and no "Daha zoruna var mısın?" link. The button that was "Ana sayfa" is now
+   "Geçmiş günler" and goes back to the shelf. The shared text gets a last tag on its first line: "Geçmiş gün".
+
+Show: the shelf with 3 days (one with all states, one without Hard Mode), the empty state, the guess screen top bar
+on a past day, the past results hero.
+Props: days: ShelfDay[] where ShelfDay = { date: string (yyyy-mm-dd); regular: ShelfSet | null; zor: ShelfSet | null };
+ShelfSet = { status: "open" } | { status: "progress", done: number, total: number }
+| { status: "finished", score: number }; for the top bar note?: string; for the results past?: boolean.
 ```

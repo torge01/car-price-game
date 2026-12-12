@@ -151,3 +151,17 @@ If a friend pointed at a text that isn't here, write it below in their words and
 | Z7  | Shared result, first line                                | 🚗 ¿Kaça Gider? Zor · 12.12.2026 · Yarış #03 |
 | Z8  | Start screen, archive door (shown from step 2)           | Geçmiş günler · son 30 gün                  |
 | Z9  | Admin: the set choice on a car                           | Normal / Zor                                |
+
+## Geçmiş günler (Chat 13, placeholders — owner to approve or rewrite)
+
+| #   | Where you see it                                         | Text (placeholder)                          |
+| --- | -------------------------------------------------------- | ------------------------------------------- |
+| A1  | Archive page title (top bar) and the "Geçmiş günler" button on past results | Geçmiş günler |
+| A2  | Start screen, archive door, subtitle                     | son 30 gün                                  |
+| A3  | Archive page when there are no past days                 | Henüz geçmiş gün yok                        |
+| A4  | Archive page, right side of a day row not started yet    | Oyna                                        |
+| A5  | Archive page, right side of a day row in progress (followed by " · 2 / 5") | Devam                     |
+| A6  | Archive page, name of the regular row                    | Normal                                      |
+| A7  | Past results, rank pill (n = players, rank = place)      | O gün oynasaydın {n} kişiden {rank}. olurdun |
+| A8  | Past results, screen-reader label of the score chart     | O günün oyuncularına göre                   |
+| A9  | Shared result of a past day, tag at the end of the first line | Geçmiş gün                             |

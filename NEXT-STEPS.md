@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-12; Chat 13 step 1 zor mod live)
+## Where things stand (2026-12-12; Chat 13 step 1 zor mod live; step 2 archive built on `archive-step2`, not live)
 
 - `main` is Chat 11 (start-screen photomosaic as a poster, live 2026-12-11: 442 tests, lint, build and e2e green) on top of Chat 10 (curve always shown) and Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
@@ -81,6 +81,16 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Owner polish after trying the preview (Chat 13): the door is red, says only "Kendini Zorlamak Mı İstiyorsun?" (no subtitle until started) with a caution sign on its corner (`src/components/game/CautionSign.tsx`, drawn by us); the zor top bar and results score card show "⚠ Hard Mode" (stacked above "Araba N / 5" under 640px so the title keeps one line at 360px). The share line still says "Zor" (`strings.zorShareTag`); the owner only asked about the game screen.
 - DONE 2026-12-12: step 1 LIVE. main fast-forwarded to efabd0e; live `/`, `/oyna`, `/zor` checked (door, Hard Mode tag, car 1/5). The owner's 5 zor cars for 12.12.2026 were approved on the preview (same DB). The extension still opens the car page on the live admin, which now has the "Oyun" select.
 - NEXT: step 2 (archive), its own plan from spec §6. Optional: port the owner's v0 design for Prompts 7–8 if they still want one.
+
+## Chat 13 step 2 — Geçmiş günler (archive) built on branch archive-step2 (2026-12-12)
+
+- What's in: migration `0009_late_guesses.sql`. Late guesses live in their own table `late_guesses`, apart from `guesses`, so nothing that works out a day's real results (scores, ranks, charts) ever reads them.
+- Pages and routes: `/gecmis` (the shelf: one card per day, a Normal row and a Hard Mode row, with Oyna / Devam · N / M / score), `/gecmis/[date]` (play a past regular day), `/gecmis/[date]/zor` (play a past zor day) and `/api/late-guess` (saves one late guess). The start-screen door opens `/gecmis`.
+- Rules: only the last 30 days (Istanbul dates, today minus 30 up to yesterday). One late guess per car, once per day and set. A partly played day continues where the player stopped. A day the player already finished on the day shows the stored result (no replay). Zor days send only the photos until a car is guessed. A past day's results say "O gün oynasaydın ... olurdun" and have no countdown; the back button is "Geçmiş günler".
+- Tests: unit and server tests plus an e2e test that plays a past day.
+- DEPLOY ORDER: push 0009 to the live database BEFORE pushing the branch: `npx supabase db push --remote --dry-run` (must list only `0009_late_guesses.sql`), then `npx supabase db push --remote --yes`. Previews use the live DB and the preview code needs the new table; the live code never reads `late_guesses`, so old code plus 0009 is safe.
+- Texts are placeholders (docs/text-review.md "Geçmiş günler" A1–A9). v0 Prompt 9 (docs/design-prompts.md) waits for the owner's design.
+- NEXT: owner tries the preview; texts A1–A9 and Prompt 9 wait for the owner.
 
 ## Chat 12 — New texts, dark screens, gearbox, results show: DONE and live (2026-12-12)
 
