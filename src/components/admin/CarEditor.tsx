@@ -8,7 +8,7 @@ import { parseLostOrPlain, splitPhotoWarnings, type PhotoWarningKind } from "@/l
 import { strings } from "@/lib/strings";
 import { flagText } from "@/lib/textCheck";
 import { MAX_APPROVE_PHOTOS } from "@/lib/specs";
-import type { Box, CarSpecs, PublicCar } from "@/lib/types";
+import type { Box, CarSpecs, Mode, PublicCar } from "@/lib/types";
 import { FlaggedText } from "./FlaggedText";
 import { PhotoManager, type EditorPhoto } from "./PhotoManager";
 
@@ -17,7 +17,7 @@ const a = strings.admin;
 export type EditorData = {
   id: string; status: "draft" | "approved" | "pulled"; title: string; city: string | null; district: string | null;
   listedOn: string | null; specs: CarSpecs; price: number | null; playDate: string | null;
-  position: number | null; photos: EditorPhoto[]; aiWarnings: string[]; guessCount: number; slotLocked: boolean;
+  position: number | null; mode: Mode; photos: EditorPhoto[]; aiWarnings: string[]; guessCount: number; slotLocked: boolean;
 };
 
 const ERR = a.err as Record<string, string>;
@@ -76,6 +76,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
     damage: car.specs.damageRecordTL?.toString() ?? "",
     range: car.specs.range ?? "", fastChargeTime: car.specs.fastChargeTime ?? "",
   });
+  const [mode, setMode] = useState<Mode>(car.mode);
   const [photos, setPhotos] = useState<EditorPhoto[]>(car.photos);
   const [syncedKey, setSyncedKey] = useState(car.photos.map((p) => p.path).join("|"));
   const [busy, setBusy] = useState<null | "save" | "approve" | "pull" | "delete">(null);
@@ -151,6 +152,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
     const newPos = position === "" ? null : Number(position);
     if (newDate !== car.playDate) patch.playDate = newDate;
     if (newPos !== car.position) patch.position = newPos;
+    if (mode !== car.mode) patch.mode = mode;
     if (!priceLocked && price !== car.price) {
       if (price === null && car.status !== "draft") { fail([a.errPriceInvalid]); return false; }
       patch.price = price; // null clears the price of a draft
@@ -315,6 +317,12 @@ export default function CarEditor({ car }: { car: EditorData }) {
         {priceLocked && <p className="text-xs text-neutral-600">{a.priceLockedHint}</p>}
         {parsedPrice && !parsedPrice.ok && <p role="alert" className="text-sm text-red-600">{a.errPriceInvalid}</p>}
 
+        <Field label={a.modeLabel}>
+          <select className={inputCls} value={mode} disabled={car.slotLocked} onChange={(e) => setMode(e.target.value as Mode)}>
+            <option value="regular">{a.modeRegular}</option>
+            <option value="zor">{a.modeZor}</option>
+          </select>
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={a.fieldPlayDate}>
             <input type="date" className={inputCls} value={playDate} disabled={car.slotLocked} onChange={(e) => setPlayDate(e.target.value)} />

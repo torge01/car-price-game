@@ -15,7 +15,7 @@ const specs = { ...EMPTY_SPECS, year: 2018, km: 100000, fuel: 'Benzin', gearbox:
 const photo = (n: number) => ({ path: `p${n}.webp`, width: 400, height: 300, url: `http://x/p${n}.webp` });
 const base = (over: Partial<Data> = {}): Data => ({
   id: 'c1', status: 'draft', title: 'Honda Civic', city: 'İstanbul', district: 'Kadıköy', listedOn: '2026-12-01', specs,
-  price: null, playDate: null, position: null,
+  price: null, playDate: null, position: null, mode: 'regular',
   photos: [photo(1), photo(2)], aiWarnings: [], guessCount: 0, slotLocked: false, ...over,
 });
 
@@ -210,6 +210,25 @@ describe('CarEditor', () => {
     expect(screen.getByText('Günü ve sırası artık değiştirilemez.')).toBeTruthy();
     expect((document.querySelector('input[type="date"]:not([value="2026-12-01"])') as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole('combobox', { name: 'Sıra' }) as HTMLSelectElement).disabled).toBe(true);
+  });
+
+  it('has a Normal/Zor choice showing the car mode, sent only when changed, locked with the slot', async () => {
+    reply(200, { ok: true });
+    reply(200, { ok: true });
+    const { unmount } = render(<CarEditor car={base({ mode: 'zor' })} />);
+    const sel = screen.getByLabelText('Oyun') as HTMLSelectElement;
+    expect([...sel.options].map((o) => o.textContent)).toEqual(['Normal', 'Zor']);
+    expect(sel.value).toBe('zor');
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('mode');
+    fireEvent.change(sel, { target: { value: 'regular' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).mode).toBe('regular');
+    unmount();
+    render(<CarEditor car={base({ status: 'pulled', slotLocked: true, playDate: '2026-12-08', position: 2 })} />);
+    expect((screen.getByLabelText('Oyun') as HTMLSelectElement).disabled).toBe(true);
   });
 
   it('clearing the price of a draft sends null', async () => {

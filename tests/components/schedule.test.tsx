@@ -27,6 +27,24 @@ describe('Schedule', () => {
   });
 });
 
+describe('Schedule: zor slots', () => {
+  it('shows both counts and lists cars under Normal and Zor sub-headings; live follows the regular set', () => {
+    const days = [{ date: '2026-12-08', filled: 5, live: true, zorFilled: 3, zorLive: false }];
+    const z = { ...car('z', '2026-12-08', 1, 'approved', 'Zor araba'), mode: 'zor' as const };
+    const { container } = render(<Schedule days={days} cars={[car('a', '2026-12-08', 1, 'approved'), z]} />);
+    expect(screen.getByText(/^5\/5/)).toBeTruthy();
+    expect(screen.getByText('Zor 3/5')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Normal' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Zor' })).toBeTruthy();
+    expect(container.querySelector('li.bg-emerald-50')).toBeTruthy();
+  });
+  it('is not live when only the zor set is full', () => {
+    const days = [{ date: '2026-12-08', filled: 2, live: false, zorFilled: 5, zorLive: true }];
+    const { container } = render(<Schedule days={days} cars={[]} />);
+    expect(container.querySelector('li.bg-emerald-50')).toBeNull();
+  });
+});
+
 describe('Schedule: day mosaic', () => {
   const days = [
     { date: '2026-12-12', filled: 5, live: true, zorFilled: 0, zorLive: false },

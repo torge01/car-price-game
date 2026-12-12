@@ -49,6 +49,10 @@ export function Schedule({ days, cars, mosaics = {} }: { days: UpcomingDay[]; ca
     <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">
       {days.map((d) => {
         const dayCars = cars.filter((c) => c.playDate === d.date);
+        const groups = [
+          { mode: "regular", label: a.modeRegular, items: dayCars.filter((c) => c.mode === "regular") },
+          { mode: "zor", label: a.modeZor, items: dayCars.filter((c) => c.mode === "zor") },
+        ].filter((g) => g.items.length > 0);
         return (
           <li key={d.date} className={d.live ? "bg-emerald-50 text-emerald-900" : ""}>
             <div className="flex items-center justify-between px-4 py-3">
@@ -56,9 +60,15 @@ export function Schedule({ days, cars, mosaics = {} }: { days: UpcomingDay[]; ca
               <span className="tabular-nums">
                 {d.filled}/{CARS_PER_DAY}
                 {d.live && <span className="ml-2 text-sm font-semibold">{a.live}</span>}
+                <span className="ml-3 text-sm text-neutral-600">{a.modeZor} {d.zorFilled}/{CARS_PER_DAY}</span>
               </span>
             </div>
-            {dayCars.length > 0 && <ul className="pb-1 text-neutral-900">{dayCars.map((c) => <CarLink key={c.id} car={c} />)}</ul>}
+            {groups.map((g) => (
+              <div key={g.mode} className="pb-1 text-neutral-900">
+                <h3 className="px-4 pt-1 text-xs font-bold uppercase text-neutral-500">{g.label}</h3>
+                <ul>{g.items.map((c) => <CarLink key={c.id} car={c} />)}</ul>
+              </div>
+            ))}
             {mosaics[d.date] && <DayMosaic date={d.date} status={mosaics[d.date]} />}
           </li>
         );
