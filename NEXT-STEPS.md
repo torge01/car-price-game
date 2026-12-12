@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-12; Chat 12 live, Chat 13 step 0 on branch `zor-step0`)
+## Where things stand (2026-12-12; Chat 13 step 0 live)
 
 - `main` is Chat 11 (start-screen photomosaic as a poster, live 2026-12-11: 442 tests, lint, build and e2e green) on top of Chat 10 (curve always shown) and Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
@@ -63,7 +63,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Merged to `main` and live (deploy f032b08). Owner checked one real listing through the extension on the live site: details, top-left tag patch, counter all good.
 - 356 tests, lint, build, e2e green. Whole-branch review: no critical/important defects. Deferred minors: text warnings show raw codes ("Metin uyarısı: missing:series"); add a "kept for old drafts" comment on detect_failed/photo_dropped parsing; unknown spec keys in a PATCH are dropped silently.
 
-## Chat 13 — Hard mode + archive designed; step 0 (regular-only safety) built (2026-12-12)
+## Chat 13 — Hard mode + archive designed; step 0 (regular-only safety) LIVE (2026-12-12)
 
 - Design (approved): `docs/superpowers/specs/2026-12-12-hard-mode-and-archive-design.md`. Owner's picks: a daily **Zor mod** (5 extra owner-picked cars, photos only, own chart/score/rank/share) and a **Geçmiş günler** archive (last 30 days, both sets, kept separate from each day's real results). Home opens all three from the start (Farflung-style: big main button, smaller doors). Three releases, each previewed and gone live on the owner's yes: step 0 safety → step 1 zor → step 2 archive. Steps 1 and 2 get their own plans after the step before is live.
 - Step 0 plan: `docs/superpowers/plans/2026-12-12-step0-regular-only-safety.md`, branch `zor-step0`. Migration `0008_car_mode.sql`: `cars.mode` (`regular`|`zor`, default regular), slot index per mode, `day_scores(d, p_mode default 'regular')` and `day_score_stats(d, p_player, p_mode default 'regular')` (calls without a mode return exactly what they did). Code: the game, the guess check, the mosaic and the admin day count / slot clash read regular cars only. Players see no change. 471 tests, lint, build, e2e green.
@@ -73,6 +73,8 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
   3. Merge `zor-step0` into `main` (Vercel deploys).
   4. Only after that may any zor car be approved. Older code reads a day's cars by date only and would mix zor cars into the regular game.
 - Known, accepted until step 1: the admin car list shows zor cars without a "zor" tag.
+- DONE 2026-12-12: 0008 pushed to the live database (`db push --remote`; the CLI's first two tries timed out connecting, the third worked), live pages checked; `zor-step0` previewed, then fast-forwarded into `main` (1b40e3d) on the owner's "go live"; live pages checked again. Zor cars may now be approved (no admin choice for it until step 1).
+- NEXT: step 1 (zor mod). Write its plan from spec §5 with superpowers:writing-plans, and write the v0 prompts (home doors, Zor look) in `docs/design-prompts.md`. Then step 2 (archive).
 
 ## Chat 12 — New texts, dark screens, gearbox, results show: DONE and live (2026-12-12)
 
