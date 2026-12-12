@@ -2,7 +2,7 @@
 
 Handoff for new chats. Read this first, then the files it points to. Don't re-read the whole history.
 
-## Where things stand (2026-12-12; Chat 13 step 1 zor mod live; step 2 archive built on `archive-step2`, not live)
+## Where things stand (2026-12-13; Chat 13 step 1 zor mod and step 2 archive ("Arşiv") both live)
 
 - `main` is Chat 11 (start-screen photomosaic as a poster, live 2026-12-11: 442 tests, lint, build and e2e green) on top of Chat 10 (curve always shown) and Chat 9 (answer screen from the owner's v0 design) on top of Chat 8 (results screen from the owner's v0 design) on top of Chat 6 (chart axes + big countdown) and Chat 5 (the redesign), live since 2026-12-10: 401 tests, lint, build and e2e green.
 - Preview before going live: push a branch other than `main`; Vercel builds `https://car-price-game-git-<branch>-torge.vercel.app` (public but unlisted). It uses the LIVE database: guesses made there are real (a separate player, since the cookie is per address). Changes that need a migration can't be previewed safely this way.
@@ -82,7 +82,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - DONE 2026-12-12: step 1 LIVE. main fast-forwarded to efabd0e; live `/`, `/oyna`, `/zor` checked (door, Hard Mode tag, car 1/5). The owner's 5 zor cars for 12.12.2026 were approved on the preview (same DB). The extension still opens the car page on the live admin, which now has the "Oyun" select.
 - NEXT: step 2 (archive), its own plan from spec §6. Optional: port the owner's v0 design for Prompts 7–8 if they still want one.
 
-## Chat 13 step 2 — Geçmiş günler (archive) built on branch archive-step2 (2026-12-12)
+## Chat 13 step 2 — Arşiv (archive) LIVE (built 2026-12-12, live 2026-12-13; 0009 pushed to the live DB first)
 
 - What's in: migration `0009_late_guesses.sql`. Late guesses live in their own table `late_guesses`, apart from `guesses`, so nothing that works out a day's real results (scores, ranks, charts) ever reads them.
 - Pages and routes: `/gecmis` (the shelf: one card per day, a Normal row and a Hard Mode row, with Oyna / Devam · N / M / score), `/gecmis/[date]` (play a past regular day), `/gecmis/[date]/zor` (play a past zor day) and `/api/late-guess` (saves one late guess). The start-screen door opens `/gecmis`.
