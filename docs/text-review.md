@@ -142,10 +142,10 @@ If a friend pointed at a text that isn't here, write it below in their words and
 
 | #   | Where you see it                                         | Text (placeholder)                          |
 | --- | -------------------------------------------------------- | ------------------------------------------- |
-| Z1  | Start screen, the hard-mode door, title                  | Zor mod                                     |
-| Z2  | Same door, subtitle                                      | sadece foto                                 |
+| Z1  | Start screen, the hard-mode door, title                  | Kendini Zorlamak Mı İstiyorsun? (owner, Chat 13; red door with a caution sign) |
+| Z2  | Same door, subtitle | (removed by the owner, Chat 13: the title alone makes players curious) |
 | Z3  | Same door when there are no zor cars today               | Bugün zor mod yok                           |
-| Z4  | Top bar tag on the zor screens                           | Zor                                         |
+| Z4  | Top bar tag on the zor screens (also the results score card) | Hard Mode (owner, Chat 13; with a caution sign) |
 | Z5  | Zor guess screen, hint above the price box               | Sadece fotoğraflara bak, fiyatı tahmin et   |
 | Z6  | Regular results screen, link to hard mode                | Daha zoruna var mısın? →                    |
 | Z7  | Shared result, first line                                | 🚗 ¿Kaça Gider? Zor · 12.12.2026 · Yarış #03 |

@@ -82,26 +82,33 @@ describe("StartScreen", () => {
   describe("Zor mod door", () => {
     it("open: a link to /zor with title and sub", () => {
       render(<StartScreen state={live()} zor={{ status: "open" }} />);
-      const a = screen.getByRole("link", { name: new RegExp(strings.zorDoorTitle) });
+      const a = screen.getByRole("link", { name: /Kendini Zorlamak/ });
+      expect(a.textContent).toContain("Kendini Zorlamak Mı İstiyorsun?");
       expect(a.getAttribute("href")).toBe("/zor");
-      expect(a.textContent).toContain(strings.zorDoorSub);
+      expect(a.textContent).toBe("Kendini Zorlamak Mı İstiyorsun?");
     });
     it("progress: shows 3 / 5", () => {
       render(<StartScreen state={live()} zor={{ status: "progress", done: 3, total: 5 }} />);
-      expect(screen.getByRole("link", { name: /Zor mod/ }).textContent).toContain("3 / 5");
+      expect(screen.getByRole("link", { name: /Kendini Zorlamak/ }).textContent).toContain("3 / 5");
     });
     it("finished: shows the score", () => {
       render(<StartScreen state={live({ reveals: cars.map((c, i) => reveal(i + 1, 1, 1, 1)), results })} zor={{ status: "finished", score: 1.62 }} />);
-      expect(screen.getByRole("link", { name: /Zor mod/ }).textContent).toContain("×1,62");
+      expect(screen.getByRole("link", { name: /Kendini Zorlamak/ }).textContent).toContain("×1,62");
     });
     it("none: dimmed text, not a link", () => {
       render(<StartScreen state={live()} zor={none} />);
       expect(screen.getByText(strings.zorNone)).toBeTruthy();
-      expect(screen.queryByRole("link", { name: /Zor mod/ })).toBeNull();
+      expect(screen.queryByRole("link", { name: /Kendini Zorlamak/ })).toBeNull();
+    });
+    it("is red, with a caution sign in its corner", () => {
+      render(<StartScreen state={live()} zor={{ status: "open" }} />);
+      const a = screen.getByRole("link", { name: /Kendini Zorlamak/ });
+      expect(a.className).toContain("bg-red-600");
+      expect(a.querySelector("svg[data-caution]")).toBeTruthy();
     });
     it("also under Galeri Toplanıyor", () => {
       render(<StartScreen state={{ status: "not_live", date: "2026-12-07", mode: "regular" }} zor={{ status: "open" }} />);
-      expect(screen.getByRole("link", { name: /Zor mod/ }).getAttribute("href")).toBe("/zor");
+      expect(screen.getByRole("link", { name: /Kendini Zorlamak/ }).getAttribute("href")).toBe("/zor");
     });
   });
 });

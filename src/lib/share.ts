@@ -16,7 +16,7 @@ export function shareText(date: string, results: DayResults, siteUrl: string, mo
     .map((c) => square(c.multiplier))
     .join("");
   return [
-    `🚗 ${strings.appName}${mode === "zor" ? ` ${strings.zorTag}` : ""} · ${formatDotDate(date)} · ${strings.race} ${raceNumber(date)}`,
+    `🚗 ${strings.appName}${mode === "zor" ? ` ${strings.zorShareTag}` : ""} · ${formatDotDate(date)} · ${strings.race} ${raceNumber(date)}`,
     strings.shareScore.replace("{s}", formatMultiplier(results.score)),
     "",
     squares,

@@ -278,6 +278,7 @@ describe("Game", () => {
     it("shows photos, the hint and the Zor tag, with no title or details", () => {
       render(<Game initial={zor()} />);
       expect(screen.getByText(strings.zorHint)).toBeTruthy();
+      expect(strings.zorTag).toBe("Hard Mode");
       expect(screen.getByText(strings.zorTag)).toBeTruthy();
       expect(screen.getByText("Araba 1 / 5")).toBeTruthy();
       expect(screen.queryByRole("table")).toBeNull();

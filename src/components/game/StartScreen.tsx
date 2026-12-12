@@ -10,6 +10,7 @@ import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
 import type { ZorDoor } from "@/lib/zorDoor";
 import { CarMosaic } from "./start/CarMosaic";
+import { CautionSign } from "./CautionSign";
 
 // Texts and buttons from the owner's v0 design (Chat 11), laid out like a poster over a full-screen photomosaic of a
 // car made of listing photos (made once a day on the server, see src/server/mosaic/): title at the top, car in the
@@ -24,7 +25,7 @@ const CARD_FALLBACK_MS = 5000;
 
 const door = "flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-400/40";
 
-/** The quiet second door under the main game: the photo-only Zor mod. */
+/** The second door under the main game: the photo-only Zor mod, red with a caution sign in its corner. */
 function ZorDoorRow({ zor }: { zor: ZorDoor }) {
   if (zor.status === "none") {
     return <p className={`${door} text-indigo-200/60`}>{strings.zorNone}</p>;
@@ -32,11 +33,12 @@ function ZorDoorRow({ zor }: { zor: ZorDoor }) {
   const right =
     zor.status === "finished" ? formatMultiplier(zor.score)
     : zor.status === "progress" ? `${zor.done} / ${zor.total}`
-    : strings.zorDoorSub;
+    : null; // Not started: the title alone, to make players curious (owner, Chat 13).
   return (
-    <Link href="/zor" className={`${door} bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm hover:bg-white/20`}>
+    <Link href="/zor" className={`relative ${door} bg-red-600 text-white shadow-lg shadow-black/30 hover:bg-red-500`}>
+      <CautionSign className="absolute -left-1.5 -top-3.5 size-8 -rotate-12 drop-shadow" />
       <span className="font-bold">{strings.zorDoorTitle}</span>
-      <span className={zor.status === "finished" ? "font-bold text-yellow-400" : "text-indigo-100"}>{right}</span>
+      {right && <span className={zor.status === "finished" ? "font-bold text-yellow-300" : "text-red-100"}>{right}</span>}
     </Link>
   );
 }

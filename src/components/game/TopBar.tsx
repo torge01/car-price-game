@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { strings } from "@/lib/strings";
 import { GateShifter } from "./guess/GateShifter";
+import { HardModeTag } from "./CautionSign";
 
 // Dark top bar from the owner's v0 design (branch v0/guess-screen-gearbox): title, "Araba N / 5" and a 5-speed gate
 // shifter, one gear per car. The shifter's plate heats up in 4th and 5th gear, a slow-down sign blinks in 5th, and a
@@ -19,7 +20,7 @@ type Props = {
   gear: number | null;
   /** After the last guess: rev bar drops, plate cools, sign goes out. */
   cooling?: boolean;
-  /** Small tag next to the label (e.g. "Zor"). */
+  /** Hard-mode tag next to the label (e.g. "Hard Mode"), shown with the caution sign. */
   tag?: string;
 };
 
@@ -42,8 +43,10 @@ export function TopBar({ label, gear, cooling = false, tag }: Props) {
       <Link href="/" className="text-base font-bold tracking-tight">
         {strings.appName.slice(0, split)}<span className="text-yellow-400">{strings.appName.slice(split)}</span>
       </Link>
-      <p className={`whitespace-nowrap text-sm font-bold tabular-nums text-indigo-200${g === null ? " text-right" : ""}`} aria-live="polite">
-        {tag && <span className="mr-2 rounded bg-yellow-400 px-1.5 py-0.5 text-xs font-black uppercase text-night">{tag}</span>}
+      {/* With a tag, the tag sits above the label on phones (side by side from sm up), so the title keeps one line. */}
+      <p className={`whitespace-nowrap text-sm font-bold tabular-nums text-indigo-200${g === null ? " text-right" : ""}${
+        tag ? " flex flex-col items-center gap-0.5 leading-tight sm:flex-row sm:gap-2" : ""}`} aria-live="polite">
+        {tag && <HardModeTag label={tag} small />}
         {label}
       </p>
       {g !== null && <div className="flex items-center justify-end gap-2">

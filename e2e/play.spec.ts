@@ -54,12 +54,12 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
 
 test("play the zor set from the start screen", async ({ page }) => {
   await page.goto("/");
-  const door = page.getByRole("link", { name: /Zor mod.*sadece foto/ });
+  const door = page.getByRole("link", { name: /Kendini Zorlamak/ });
   await expect(door).toBeVisible();
   await door.click();
   await expect(page).toHaveURL(/\/zor$/);
   await expect(page.getByText("Araba 1 / 5")).toBeVisible();
-  await expect(page.getByText("Zor", { exact: true })).toBeVisible();
+  await expect(page.getByText("Hard Mode", { exact: true })).toBeVisible();
   await expect(page.getByText("Marka", { exact: true })).toHaveCount(0);
   await noHorizontalScroll(page);
 
@@ -74,7 +74,7 @@ test("play the zor set from the start screen", async ({ page }) => {
   }
 
   await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
-  await expect(page.getByText("Zor", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Hard Mode", { exact: true }).first()).toBeVisible();
   await noHorizontalScroll(page);
 
   await page.reload();
@@ -82,7 +82,7 @@ test("play the zor set from the start screen", async ({ page }) => {
 
   await page.getByRole("link", { name: "Ana sayfa" }).click();
   await expect(page).toHaveURL(/\/$/);
-  const done = page.getByRole("link", { name: /Zor mod.*×\d+,\d\d/ });
+  const done = page.getByRole("link", { name: /Kendini Zorlamak.*×\d+,\d\d/ });
   await expect(done).toBeVisible();
   await expect(done).toHaveAttribute("href", "/zor");
 });

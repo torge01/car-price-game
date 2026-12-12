@@ -38,8 +38,9 @@ describe("top bar (v0 gearbox design)", () => {
   });
 
   it("shows the tag next to the label", () => {
-    render(<TopBar label="Araba 1 / 5" gear={1} tag="Zor" />);
-    expect(screen.getByText("Zor")).toBeTruthy();
+    const { container } = render(<TopBar label="Araba 1 / 5" gear={1} tag="Hard Mode" />);
+    expect(screen.getByText("Hard Mode")).toBeTruthy();
+    expect(container.querySelector("header svg[data-caution]")).toBeTruthy();
     expect(screen.getByText("Araba 1 / 5")).toBeTruthy();
   });
 });

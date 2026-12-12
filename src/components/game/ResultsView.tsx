@@ -1,5 +1,6 @@
 'use client';
 
+import { HardModeTag } from "./CautionSign";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { DayResults, Mode } from "@/lib/types";
@@ -81,7 +82,7 @@ function ScoreCard({ results, revealAt, tag }: { results: DayResults; revealAt: 
         <ScoreGauge score={score} className="w-[146px] lg:w-[230px]" />
         <div className="flex min-w-0 flex-col gap-1.5 pb-1 lg:gap-2.5">
           <p className="text-xs font-semibold text-indigo-300 lg:text-sm">
-            {tag && <span className="mr-2 rounded bg-yellow-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-night">{tag}</span>}
+            {tag && <HardModeTag label={tag} small className="mr-2" />}
             {strings.dailyScore}
           </p>
           <p className="flex items-baseline text-[40px] font-bold leading-none tracking-tight tabular-nums text-indigo-100 lg:text-6xl">
