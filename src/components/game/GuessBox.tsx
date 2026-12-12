@@ -31,7 +31,7 @@ export function GuessBox({ onSubmit, disabled }: { onSubmit: (value: number) => 
   };
 
   const handleChange = (raw: string) => {
-    setText(formatGuessInput(raw));
+    setText((prev) => formatGuessInput(raw, prev));
     setError(null);
   };
 

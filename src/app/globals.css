@@ -88,6 +88,9 @@ body {
   --color-panel-raised: #221d5c;
   --color-hairline: rgb(255 255 255 / 0.1);
   --color-field-border: rgb(199 210 254 / 0.45);
+  /* The archive door (owner, Chat 13): "Loki green", taken from the swatch the owner sent. */
+  --color-loki: #357d3a;
+  --color-loki-light: #3f8f45;
 }
 
 @utility card-surface {

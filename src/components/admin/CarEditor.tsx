@@ -95,7 +95,7 @@ export default function CarEditor({ car }: { car: EditorData }) {
   const price = parsedPrice && parsedPrice.ok ? parsedPrice.value : null;
   const priceLocked = car.guessCount > 0;
 
-  const onPriceChange = (raw: string) => setPriceText(formatGuessInput(raw));
+  const onPriceChange = (raw: string) => setPriceText((prev) => formatGuessInput(raw, prev));
 
   const flagsOf = (text: string) => (text ? flagText(text, price) : EMPTY_FLAGS);
   const shortFlags = { title: flagsOf(title), city: flagsOf(city), district: flagsOf(district) };

@@ -156,8 +156,8 @@ If a friend pointed at a text that isn't here, write it below in their words and
 
 | #   | Where you see it                                         | Text (placeholder)                          |
 | --- | -------------------------------------------------------- | ------------------------------------------- |
-| A1  | Archive page title (top bar) and the "Geçmiş günler" button on past results | Geçmiş günler |
-| A2  | Start screen, archive door, subtitle                     | son 30 gün                                  |
+| A1  | Home door (Loki green, calendar sign), archive page title (top bar) and the back button on past results | Arşiv (owner, Chat 13; was "Geçmiş günler") |
+| A2  | Start screen, archive door, subtitle                     | (removed by the owner, Chat 13: the door says only "Arşiv") |
 | A3  | Archive page when there are no past days                 | Henüz geçmiş gün yok                        |
 | A4  | Archive page, right side of a day row not started yet    | Oyna                                        |
 | A5  | Archive page, right side of a day row in progress (followed by " · 2 / 5") | Devam                     |

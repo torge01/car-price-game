@@ -23,8 +23,7 @@ export const strings = {
   /** The mode word in the share line (the game shows zorTag; the owner asked only for the game screen). */
   zorShareTag: "Zor",
   // Archive (placeholders the owner reviews).
-  archiveTitle: "Geçmiş günler",
-  archiveDoorSub: "son 30 gün",
+  archiveTitle: "Arşiv",
   archiveEmpty: "Henüz geçmiş gün yok",
   archivePlay: "Oyna",
   archiveContinue: "Devam",

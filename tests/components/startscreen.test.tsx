@@ -114,9 +114,11 @@ describe("StartScreen", () => {
 
   it("the archive door shows in live, finished and not-live states", () => {
     const check = () => {
-      const a = screen.getByRole("link", { name: /Geçmiş günler/ });
+      const a = screen.getByRole("link", { name: /Arşiv/ });
       expect(a.getAttribute("href")).toBe("/gecmis");
-      expect(a.textContent).toContain("son 30 gün");
+      expect(a.className).toContain("bg-loki");
+      expect(a.querySelector("svg[data-calendar]")).toBeTruthy();
+      expect(a.textContent).toBe(strings.archiveTitle); // the title alone, no "son 30 gün" (owner, Chat 13)
     };
     const { unmount } = render(<StartScreen state={live()} zor={none} />);
     check(); unmount();

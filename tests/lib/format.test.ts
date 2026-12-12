@@ -89,6 +89,35 @@ describe("formatGuessInput", () => {
     for (const ch of "1.500.000") v = formatGuessInput(v + ch);
     expect(v).toBe("1.500.000");
   });
+  it("regroups after deleting the last digit, at every length", () => {
+    let v = "3.131.515";
+    const seen: string[] = [];
+    while (v !== "") {
+      v = formatGuessInput(v.slice(0, -1), v);
+      seen.push(v);
+    }
+    expect(seen).toEqual(["313.151", "31.315", "3.131", "313", "31", "3", ""]);
+  });
+  it("regroups after typing digits one by one, at every length", () => {
+    let v = "";
+    const seen: string[] = [];
+    for (const ch of "3131515") {
+      v = formatGuessInput(v + ch, v);
+      seen.push(v);
+    }
+    expect(seen).toEqual(["3", "31", "313", "3.131", "31.315", "313.151", "3.131.515"]);
+  });
+  it("regroups after deleting or adding a digit in the middle", () => {
+    expect(formatGuessInput("3.31.515", "3.131.515")).toBe("331.515");
+    expect(formatGuessInput("1.00", "1.000")).toBe("100");
+    expect(formatGuessInput("3.9131.515", "3.131.515")).toBe("39.131.515");
+    expect(formatGuessInput("3131.515", "3.131.515")).toBe("3.131.515");
+  });
+  it("still keeps a dot the player types after a grouped number", () => {
+    expect(formatGuessInput("1.400.", "1.400")).toBe("1.400.");
+    expect(formatGuessInput("1.4", "1.")).toBe("1.4");
+    expect(formatGuessInput("1.4m", "1.4")).toBe("1.4m");
+  });
 });
 
 describe('formatMiss', () => {

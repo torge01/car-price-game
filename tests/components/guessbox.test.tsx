@@ -25,6 +25,19 @@ describe("GuessBox", () => {
     const { container } = render(<GuessBox onSubmit={() => {}} disabled={false} />);
     expect(container.innerHTML).not.toMatch(/green-/);
   });
+  it("regroups when backspacing, and submits what it shows", () => {
+    const onSubmit = vi.fn();
+    render(<GuessBox onSubmit={onSubmit} disabled={false} />);
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    typeKeys(input, "3131515");
+    expect(input.value).toBe("3.131.515");
+    fireEvent.change(input, { target: { value: input.value.slice(0, -1) } });
+    expect(input.value).toBe("313.151");
+    fireEvent.change(input, { target: { value: input.value.slice(0, -1) } });
+    expect(input.value).toBe("31.315");
+    fireEvent.click(screen.getByRole("button", { name: strings.tahminEt }));
+    expect(onSubmit).toHaveBeenCalledWith(31_315);
+  });
   it("formats thousands while typing", () => {
     render(<GuessBox onSubmit={() => {}} disabled={false} />);
     const input = screen.getByRole("textbox") as HTMLInputElement;

@@ -10,6 +10,7 @@ import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
 import type { ZorDoor } from "@/lib/zorDoor";
 import { CarMosaic } from "./start/CarMosaic";
+import { CalendarSign } from "./CalendarSign";
 import { CautionSign } from "./CautionSign";
 
 // Texts and buttons from the owner's v0 design (Chat 11), laid out like a poster over a full-screen photomosaic of a
@@ -43,12 +44,12 @@ function ZorDoorRow({ zor }: { zor: ZorDoor }) {
   );
 }
 
-/** The quiet third door: the last 30 days. Same look as the Zor door had before it went red. */
+/** The third door: the last 30 days. Loki green with a calendar sign in its corner, like the Zor door's caution sign. */
 function ArchiveDoorRow() {
   return (
-    <Link href="/gecmis" className={`${door} bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm hover:bg-white/20`}>
+    <Link href="/gecmis" className={`relative ${door} bg-loki text-white shadow-lg shadow-black/30 hover:bg-loki-light`}>
+      <CalendarSign className="absolute -left-1.5 -top-3.5 size-8 -rotate-12 drop-shadow" />
       <span className="font-bold">{strings.archiveTitle}</span>
-      <span className="text-indigo-100">{strings.archiveDoorSub}</span>
     </Link>
   );
 }

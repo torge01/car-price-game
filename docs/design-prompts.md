@@ -273,7 +273,7 @@ doors side by side, clearly secondary but inviting:
   2. in progress: "3 / 5"
   3. finished: shows the player's zor score, e.g. "×1,62"
   4. no zor cars today: "Bugün zor mod yok", dimmed, not tappable
-- Geçmiş günler: title "Geçmiş günler", subtitle "son 30 gün", a small calendar icon. It is now built (Prompt 9
+- Arşiv: title "Arşiv" alone (no subtitle), Loki green (#357d3a), a calendar sign on its top-left corner. It is now built (Prompt 9
   designs its page): with archiveEnabled false it is not shown at all and the Zor door takes the full width. Design both.
 
 The main game also has states today: before playing ("Günün Galerisini Gez"), in progress (dots + "Devam et"),
@@ -308,7 +308,7 @@ Props: same as the existing screens plus mode: "regular" | "zor" and, for the an
 
 ```
 New screens for the "¿Kaça Gider?" game: the past-days archive ("Geçmiş günler"): players can play any of the last
-30 days they missed, both the Normal set and the Hard Mode set. The home door for it ("Geçmiş günler · son 30 gün",
+30 days they missed, both the Normal set and the Hard Mode set. The home door for it ("Arşiv", Loki green with a calendar sign,
 calendar icon) was already designed in Prompt 7: do not redesign it. Keep the dark look (page #0e0838, cards
 #1e1b4b / #221d5c, indigo-600 and yellow-400 accents, Arial only).
 

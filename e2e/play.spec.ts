@@ -95,7 +95,7 @@ test("play a past day from the archive", async ({ page }) => {
 
   await page.goto("/");
   await noHorizontalScroll(page);
-  await page.getByRole("link", { name: /Geçmiş günler/ }).click();
+  await page.getByRole("link", { name: /Arşiv/ }).click();
   await expect(page).toHaveURL(/\/gecmis$/);
   await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   await noHorizontalScroll(page);
@@ -125,7 +125,7 @@ test("play a past day from the archive", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
   await expect(page.getByText(/O gün oynasaydın/)).toBeVisible();
 
-  await page.getByRole("link", { name: "Geçmiş günler" }).click();
+  await page.getByRole("link", { name: "Arşiv" }).click();
   await expect(page).toHaveURL(/\/gecmis$/);
   const done = page.locator("section", { has: page.getByRole("heading", { name: heading }) }).getByRole("link", { name: /Normal/ });
   await expect(done).toContainText(/×\d+,\d\d/);

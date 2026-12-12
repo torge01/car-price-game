@@ -70,13 +70,22 @@ export function parseTLInput(raw: string): ParseResult {
   return { ok: true, value };
 }
 
+const dots = (s: string) => s.split(".").length - 1;
+
 /**
  * Live formatting for price inputs. Pure digits (or a grouped number such as "1.400.0") are re-grouped with
  * thousands dots; anything else ("1.4m", "1,5 milyon", "850 bin", a trailing ".") stays exactly as typed.
+ *
+ * `prev` is the box's text before this edit. When it was a grouped number ("3.131.515"), its dots were put
+ * there by this function, so any edit that adds no new dot (deleting or inserting a digit anywhere) is
+ * regrouped from its digits: "3.131.51" becomes "313.151".
  */
-export function formatGuessInput(raw: string): string {
+export function formatGuessInput(raw: string, prev = ""): string {
   const s = raw;
   if (s.trim() === "") return "";
+  if (/^\d{1,3}(\.\d{3})+$/.test(prev) && /^[\d.]*\d$/.test(s) && dots(s) <= dots(prev)) {
+    return formatThousands(Number(s.replace(/\./g, "")));
+  }
   if (!/^\d[\d.]*$/.test(s) || s.endsWith(".") || s.includes("..")) return raw;
   const groups = s.split(".");
   // One dot: "1.4000" is an auto-grouped number plus a typed digit; "1.4" is a decimal.
