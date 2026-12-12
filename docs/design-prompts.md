@@ -245,3 +245,61 @@ Tell me what you changed.
   else the same."
 - **Undo:** "Go back to version [N] for the [part], keep the rest of the current version."
 - **Check computer size:** "Show the 1440×900 layout now and fix anything that looks stretched or empty."
+
+---
+
+# Hard mode ("Zor mod", Chat 13)
+
+Two prompts for the new pieces of step 1. Same v0 chat setup as before: v0 saves to the design repo
+`torge01/car-price-game-design`; put this work on its own branch (e.g. `v0/zor-mode`) and tell Claude the branch name.
+Attach a screenshot of today's start screen and the guess screen.
+
+The Turkish texts below are **placeholders**: change them in the prompt before sending if you want different words
+(they are also listed in `docs/text-review.md`, section "Zor mod").
+
+## Prompt 7: the start screen with the Zor door
+
+```
+New feature for the "¿Kaça Gider?" game: besides the daily 5 cars there is now a second daily mini-game, "Zor mod"
+(hard mode): 5 different cars every day, guessed from the PHOTOS ONLY (no title, no details). Later there will also
+be a past-days archive. Redesign the bottom part of the START screen (attached) so it offers the main game plus
+smaller "doors" to the extra modes. Keep everything else on the start screen exactly as it is (the photomosaic
+poster, the title, the date line "12.12.2026 · Yarış #03", the how-to lines, the soft dark fades).
+
+Hierarchy (like a game menu): the main button "Günün Galerisini Gez" stays the big yellow hero. Under it, two smaller
+doors side by side, clearly secondary but inviting:
+- Zor mod: title "Zor mod", subtitle "sadece foto", a small camera icon. States (show all):
+  1. open, not started (tappable)
+  2. in progress: "3 / 5"
+  3. finished: shows the player's zor score, e.g. "×1,62"
+  4. no zor cars today: "Bugün zor mod yok", dimmed, not tappable
+- Geçmiş günler: title "Geçmiş günler", subtitle "son 30 gün", a small calendar icon. It arrives in a later
+  version: with archiveEnabled false it is not shown at all and the Zor door takes the full width. Design both.
+
+The main game also has states today: before playing ("Günün Galerisini Gez"), in progress (dots + "Devam et"),
+finished (score "×1,44", rank pill, countdown, "Eğlenceyi Yay" + "Sonuçları gör"). The doors sit under each of
+these. On the finished state the screen is already full: keep it fitting 375×812 without scrolling.
+
+Props: zor: { status: "none" } | { status: "open" } | { status: "progress", done: number, total: number }
+| { status: "finished", score: number }; archiveEnabled: boolean.
+```
+
+## Prompt 8: the "Zor" look on the game screens
+
+```
+The Zor mod screens reuse the existing dark game screens (guess screen with the gearbox top bar, answer card,
+results screen). Give them a clear "Zor" identity without a new style:
+
+1. Top bar: a small "Zor" tag next to "Araba 2 / 5" (yellow-400 outline or a tinted chip; maybe a tiny flame or
+   camera). Show it on all three screens.
+2. Guess screen: PHOTOS ONLY. No title, no place, no details table. The photo gallery becomes the hero and can use
+   the freed space (bigger photo, thumbnails strip or dots, still swipe + arrows + "1 / 11"). The price box and
+   "Kaça Gider" button stay fixed at the bottom. Add one short hint line above the price box: "Sadece fotoğraflara
+   bak, fiyatı tahmin et".
+3. Answer card: same card, plus the car's title revealed at the top, e.g. "2019 Renault Clio 1.0 TCe Joy" (long
+   titles truncate), as a small "so that's what it was" moment.
+4. Results screen: same screen, the "Zor" tag next to the score label, and the date line on the top bar.
+
+Show: guess screen at car 2 (phone 375×812 and computer 1440×900), answer card with a long title, results hero.
+Props: same as the existing screens plus mode: "regular" | "zor" and, for the answer card, title: string.
+```
