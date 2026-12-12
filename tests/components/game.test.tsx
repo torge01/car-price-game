@@ -199,13 +199,19 @@ describe("Game", () => {
     expect(captions(strings.bandCaptionDay)).toHaveLength(1);
     expect(screen.getByRole('img', { name: /40 oyuncunun skor dağılımı/ })).toBeTruthy();
   });
-  it('results: one accuracy bar per car, the best car picked out in yellow', () => {
+  it('results: one line per car (no accuracy bars), the best car picked out in yellow', () => {
     const r = { ...results, perCar: [
       { position: 1, title: 'A', multiplier: 1.5, guess: 1_500_000, price: 1_000_000 },
       { position: 2, title: 'B', multiplier: 1.1, guess: 900_000, price: 990_000 },
     ] };
     render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results: r })} />);
-    expect(document.querySelectorAll('.accuracy-bar')).toHaveLength(2);
+    expect(document.querySelectorAll('.accuracy-bar')).toHaveLength(0);
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    // one line: title, miss and chip are siblings in the row, not stacked in a column
+    expect(rows[0].querySelector('.flex-col')).toBeNull();
+    expect(rows[0].textContent).toContain('%50 fazla');
+    expect(rows[1].textContent).toContain(strings.bestTag);
     expect(screen.getByText('×1,10').className).toMatch(/yellow/);
     expect(screen.getByText('×1,50').className).not.toMatch(/yellow/);
   });

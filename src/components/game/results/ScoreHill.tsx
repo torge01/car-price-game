@@ -55,7 +55,7 @@ export function ScoreHill({ bins, youPos, score, players }: Props) {
   const ids = { fill: `sd-fill-${uid}`, band: `sd-band-${uid}`, clip: `sd-clip-${uid}`, glow: `sd-glow-${uid}` };
 
   return (
-    <figure className="flex h-full w-full flex-col gap-1.5">
+    <figure className="flex min-h-0 w-full flex-1 flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2 text-xs leading-relaxed text-indigo-300">
         {/* Nothing glows without a hill, or when nobody did better: then the caption would describe nothing. */}
         {shape && you > 0 ? (
@@ -69,8 +69,10 @@ export function ScoreHill({ bins, youPos, score, players }: Props) {
         <span className="shrink-0">{strings.worseHint} →</span>
       </div>
 
-      <div className="relative min-h-12 flex-1 pt-6" role="img" aria-label={label}>
-        <div className="relative h-full">
+      {/* The drawing is pinned to this box's edges instead of "h-full": a percentage height has nothing to resolve
+          against in this flex column, and on phones the curve collapsed to 0 px (owner's screenshot, Chat 13). */}
+      <div className="relative min-h-16 flex-1" role="img" aria-label={label}>
+        <div className="absolute inset-x-0 bottom-0 top-6">
           {axis.slice(1, last).map((a) => (
             <span key={a.label} aria-hidden="true" className="gridline absolute inset-y-0 border-l border-dashed border-white/15"
               style={{ left: toPct(a.pos) }} />

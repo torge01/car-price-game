@@ -9,6 +9,11 @@ const SHOTS = process.env.SCREENSHOT_DIR;
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 };
+/** The score curve's drawing must get real height on a phone (it once collapsed to 0 px, Chat 13). */
+const curveIsTall = async (page: Page) => {
+  const box = await page.getByRole("img", { name: /skor dağılımı/ }).locator("svg").first().boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(70);
+};
 const noHorizontalScroll = async (page: Page) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -39,6 +44,7 @@ test("play five cars, see results, survive a reload", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "results");
+  await curveIsTall(page);
 
   await page.reload();
   await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();
@@ -120,6 +126,7 @@ test("play a past day from the archive", async ({ page }) => {
   await expect(page.getByText(/O gün oynasaydın/)).toBeVisible();
   await expect(page.getByText("Yeni arabalara kalan süre")).toHaveCount(0);
   await noHorizontalScroll(page);
+  await curveIsTall(page);
 
   await page.reload();
   await expect(page.getByRole("button", { name: "Eğlenceyi Yay" })).toBeVisible();

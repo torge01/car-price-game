@@ -94,7 +94,7 @@ function ScoreCard({ results, revealAt, tag, past }: { results: DayResults; reve
           </p>
           {rank !== null && (
             <RankLine n={players.toLocaleString("tr-TR")} rank={rank} pill template={past ? strings.archiveRankLine : undefined}
-              className="self-start whitespace-nowrap rounded-full bg-yellow-400 px-2.5 py-1 text-xs font-semibold text-night lg:text-sm [&>b]:font-black" />
+              className="self-start rounded-2xl bg-yellow-400 px-2.5 py-1 text-xs leading-snug font-semibold text-night lg:text-sm [&>b]:font-black" />
           )}
         </div>
       </div>
@@ -132,7 +132,7 @@ export function ResultsView({ date, results, celebrate = false, mode = "regular"
             <ScoreCard results={results} revealAt={heroAt} tag={mode === "zor" ? strings.zorTag : undefined} past={late} />
           </div>
           <section aria-label={late ? strings.archiveChartLabel : strings.scoreChartLabel} style={{ "--chart-delay": `${heroAt + 250}ms` } as CSSProperties}
-            className="order-2 flex min-h-[112px] flex-1 flex-col rounded-3xl border border-hairline bg-panel px-4 pb-2 pt-3 lg:max-h-[340px] lg:px-6 lg:py-5">
+            className="order-2 flex min-h-[170px] flex-1 flex-col rounded-3xl border border-hairline bg-panel px-4 pb-2 pt-3 lg:max-h-[340px] lg:px-6 lg:py-5">
             <ScoreHill bins={histogram.bins} youPos={histogram.youPos} score={results.score} players={players} />
           </section>
           {!past && (
