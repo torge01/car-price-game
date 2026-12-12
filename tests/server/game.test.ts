@@ -531,3 +531,45 @@ describe('car mode (migration 0008)', () => {
     expect(zorA.data).toMatchObject({ score: null });
   });
 });
+
+describe('zor cars in the database (step 0)', () => {
+  const ZOR_PRICES = [500_000, 600_000, 700_000, 800_000, 900_000];
+
+  it('ignores zor cars of the same day', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const p = randomUUID();
+    const s = await getTodayState(db, p, now);
+    if (s.status !== 'live') throw new Error('live');
+    expect(s.cars.map((c) => c.id)).toEqual(reg);
+    expect(s.mosaic).not.toBeNull();
+    let last = null;
+    for (let i = 0; i < 5; i++) last = expectOk(await submitGuess(db, p, reg[i], PRICES[i], now));
+    expect(last!.results!.perCar.map((c) => c.title)).toEqual([1, 2, 3, 4, 5].map((n) => `Test Araç ${n}`));
+    expect(last!.results!.players).toBe(1);
+  });
+
+  it('stays not_live with only zor cars', async () => {
+    await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    expect(await getTodayState(db, randomUUID(), now)).toEqual({ status: 'not_live', date });
+  });
+
+  it('refuses a guess on a zor car', async () => {
+    await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const p = randomUUID();
+    expect(await submitGuess(db, p, zor[0], 1_000_000, now)).toEqual({ ok: false, error: 'not_found' });
+    const { count } = await db.from('guesses').select('car_id', { count: 'exact', head: true }).eq('car_id', zor[0]);
+    expect(count).toBe(0);
+  });
+
+  it('a pulled zor car does not lock the regular slot', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const p = randomUUID();
+    await insertGuesses([guessRow(p, zor[0], ZOR_PRICES[0], ZOR_PRICES[0])]);
+    const { error } = await db.from('cars').update({ status: 'pulled' }).eq('id', zor[0]);
+    if (error) throw error;
+    expect((await submitGuess(db, p, reg[0], PRICES[0], now)).ok).toBe(true);
+  });
+});

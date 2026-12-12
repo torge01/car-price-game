@@ -42,12 +42,13 @@ function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
   };
 }
 
-/** Cars of the day that count (approved or pulled), without prices. */
+/** Regular cars of the day that count (approved or pulled), without prices. Zor cars are not part of this game. */
 async function loadDayCars(db: Db, date: string): Promise<PublicCarRow[]> {
   const { data, error } = await db
     .from('cars')
     .select(PUBLIC_COLUMNS)
     .eq('play_date', date)
+    .eq('mode', 'regular')
     .in('status', ['approved', 'pulled'])
     .order('position');
   if (error) throw error;
@@ -99,7 +100,7 @@ async function buildReveal(db: Db, carId: string, playerId: string): Promise<Car
 
 /** Null unless the player has finished the day. Counts come from SQL (`day_score_stats`), not per-player rows. */
 export async function getDayResults(db: Db, playerId: string, date: string): Promise<DayResults | null> {
-  const statsRes = await db.rpc('day_score_stats', { d: date, p_player: playerId }).single();
+  const statsRes = await db.rpc('day_score_stats', { d: date, p_player: playerId, p_mode: 'regular' }).single();
   if (statsRes.error) throw statsRes.error;
   const stats = statsRes.data as DayStatsRow;
   if (stats.score === null) return null;
@@ -184,16 +185,16 @@ export async function submitGuess(
   | { ok: false; error: 'day_over' | 'not_found' | 'invalid_guess' }
 > {
   if (!UUID_RE.test(carId)) return { ok: false, error: 'not_found' };
-  const carRes = await db.from('cars').select('id, status, play_date, position, price').eq('id', carId).maybeSingle();
+  const carRes = await db.from('cars').select('id, status, mode, play_date, position, price').eq('id', carId).maybeSingle();
   if (carRes.error) throw carRes.error;
   const car = carRes.data;
-  if (!car || car.status !== 'approved' || !car.play_date) return { ok: false, error: 'not_found' };
+  if (!car || car.status !== 'approved' || car.mode !== 'regular' || !car.play_date) return { ok: false, error: 'not_found' };
   if (car.play_date !== istanbulDate(now)) return { ok: false, error: 'day_over' };
   if (!Number.isInteger(guess) || guess < MIN_GUESS || guess > MAX_GUESS) {
     return { ok: false, error: 'invalid_guess' };
   }
   // A player who already guessed the car this one replaced keeps that guess for the slot: no second try.
-  const replaced = await db.from('cars').select('id').eq('play_date', car.play_date).eq('position', car.position).eq('status', 'pulled');
+  const replaced = await db.from('cars').select('id').eq('play_date', car.play_date).eq('mode', 'regular').eq('position', car.position).eq('status', 'pulled');
   if (replaced.error) throw replaced.error;
   const replacedIds = (replaced.data ?? []).map((c) => c.id as string);
   if (replacedIds.length > 0) {
