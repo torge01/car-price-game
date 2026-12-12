@@ -137,8 +137,46 @@ describe('getPastDayState', () => {
     expect(await submitLateGuess(db, me, rep!.id, 900_000, now)).toEqual({ ok: false, error: 'not_found' });
     // a player with no on-day guess may play the replacement
     expectOk(await submitLateGuess(db, other, rep!.id, 900_000, now));
-    // and cannot then also play a different car of that slot
     expect(await count('guesses', other)).toBe(0);
+    expect(await count('late_guesses', other)).toBe(1);
+  });
+
+  it('a late guess on a car keeps the slot after the car is pulled and replaced', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const me = randomUUID();
+    const aGuess = Math.round(PRICES[2] * 1.25);
+    expectOk(await submitLateGuess(db, me, ids[2], aGuess, now));
+    await db.from('cars').update({ status: 'pulled' }).eq('id', ids[2]);
+    const { data: orig } = await db.from('cars').select('*').eq('id', ids[2]).single();
+    const rest: Record<string, unknown> = { ...orig! };
+    delete rest.id;
+    const { data: rep, error } = await db.from('cars').insert({ ...rest, status: 'approved', title: 'Yedek', price: 3_000_000 }).select('id').single();
+    if (error) throw error;
+
+    // the other half of the slot rule: a different car of the slot is refused
+    expect(await submitLateGuess(db, me, rep!.id, 900_000, now)).toEqual({ ok: false, error: 'not_found' });
+    expect(await count('late_guesses', me)).toBe(1);
+
+    // the player keeps car A for the slot
+    let s = await getPastDayState(db, me, date, 'regular', now);
+    if (s?.status !== 'live') throw new Error('not live');
+    expect(s.cars.map((c) => c.id)).toContain(ids[2]);
+    expect(s.cars.map((c) => c.id)).not.toContain(rep!.id);
+    expect(s.reveals.map((r) => r.carId)).toEqual([ids[2]]);
+
+    // finishing the day scores slot 3 with A's multiplier
+    const f = [1.1, 0.9, 0, 1.4, 1.2];
+    let last;
+    for (const i of [0, 1, 3, 4]) last = expectOk(await submitLateGuess(db, me, ids[i], Math.round(PRICES[i] * f[i]), now));
+    const mults = [0, 1, 2, 3, 4].map((i) => (i === 2 ? multiplier(aGuess, PRICES[2]) : multiplier(Math.round(PRICES[i] * f[i]), PRICES[i])));
+    expect(last!.results!.score).toBeCloseTo(dailyScore(mults), 6);
+    const slot3 = last!.results!.perCar.find((c) => c.position === 3)!;
+    expect(slot3.multiplier).toBe(multiplier(aGuess, PRICES[2]));
+    expect(slot3.guess).toBe(aGuess);
+    expect(slot3.price).toBe(PRICES[2]);
+    s = await getPastDayState(db, me, date, 'regular', now);
+    if (s?.status !== 'live') throw new Error('not live');
+    expect(s.results!.score).toBeCloseTo(dailyScore(mults), 6);
   });
 
   it('partly played day', async () => {
