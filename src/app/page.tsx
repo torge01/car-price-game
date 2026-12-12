@@ -5,6 +5,7 @@ import { StartScreen } from "@/components/game/StartScreen";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidPid, PID_COOKIE } from "@/lib/player";
 import { getTodayState } from "@/server/game";
+import { zorDoor } from "@/lib/zorDoor";
 import { strings } from "@/lib/strings";
 
 // The player id lives in a cookie, so everything below is rendered per request (never cached).
@@ -14,8 +15,13 @@ async function TodayStart() {
   await io(); // getTodayState reads the current time
   const jar = await cookies();
   const raw = jar.get(PID_COOKIE)?.value;
-  const state = await getTodayState(createAdminClient(), isValidPid(raw) ? raw : NO_PLAYER);
-  return <StartScreen state={state} />;
+  const db = createAdminClient();
+  const pid = isValidPid(raw) ? raw : NO_PLAYER;
+  const [state, zorState] = await Promise.all([
+    getTodayState(db, pid),
+    getTodayState(db, pid, new Date(), "zor"),
+  ]);
+  return <StartScreen state={state} zor={zorDoor(zorState)} />;
 }
 
 export default function Home() {

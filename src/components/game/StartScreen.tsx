@@ -8,6 +8,7 @@ import { formatDotDate, formatMultiplier, raceNumber } from "@/lib/format";
 import { RankLine } from "./RankLine";
 import { ShareButton } from "./ShareButton";
 import { Countdown } from "./Countdown";
+import type { ZorDoor } from "@/lib/zorDoor";
 import { CarMosaic } from "./start/CarMosaic";
 
 // Texts and buttons from the owner's v0 design (Chat 11), laid out like a poster over a full-screen photomosaic of a
@@ -21,7 +22,26 @@ const secondary = `${pill} bg-white/15 text-white ring-1 ring-white/30 backdrop-
 /** If the background never reports back, the title and buttons show anyway after this long. */
 const CARD_FALLBACK_MS = 5000;
 
-export function StartScreen({ state }: { state: TodayState }) {
+const door = "flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-400/40";
+
+/** The quiet second door under the main game: the photo-only Zor mod. */
+function ZorDoorRow({ zor }: { zor: ZorDoor }) {
+  if (zor.status === "none") {
+    return <p className={`${door} text-indigo-200/60`}>{strings.zorNone}</p>;
+  }
+  const right =
+    zor.status === "finished" ? formatMultiplier(zor.score)
+    : zor.status === "progress" ? `${zor.done} / ${zor.total}`
+    : strings.zorDoorSub;
+  return (
+    <Link href="/zor" className={`${door} bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm hover:bg-white/20`}>
+      <span className="font-bold">{strings.zorDoorTitle}</span>
+      <span className={zor.status === "finished" ? "font-bold text-yellow-400" : "text-indigo-100"}>{right}</span>
+    </Link>
+  );
+}
+
+export function StartScreen({ state, zor }: { state: TodayState; zor: ZorDoor }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setShown(true), CARD_FALLBACK_MS);
@@ -105,7 +125,7 @@ export function StartScreen({ state }: { state: TodayState }) {
           </h1>
           <p className="text-indigo-100">{subtitle}</p>
         </header>
-        <section className="flex w-full flex-col items-center gap-4">{body}</section>
+        <section className="flex w-full flex-col items-center gap-4">{body}<ZorDoorRow zor={zor} /></section>
       </div>
     </div>
   );
