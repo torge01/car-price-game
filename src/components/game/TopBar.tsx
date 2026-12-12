@@ -19,9 +19,11 @@ type Props = {
   gear: number | null;
   /** After the last guess: rev bar drops, plate cools, sign goes out. */
   cooling?: boolean;
+  /** Small tag next to the label (e.g. "Zor"). */
+  tag?: string;
 };
 
-export function TopBar({ label, gear, cooling = false }: Props) {
+export function TopBar({ label, gear, cooling = false, tag }: Props) {
   const g = gear === null ? null : Math.min(Math.max(gear, 1), 5);
   const split = strings.appName.lastIndexOf(strings.appNameAccent);
   return (
@@ -40,7 +42,10 @@ export function TopBar({ label, gear, cooling = false }: Props) {
       <Link href="/" className="text-base font-bold tracking-tight">
         {strings.appName.slice(0, split)}<span className="text-yellow-400">{strings.appName.slice(split)}</span>
       </Link>
-      <p className={`whitespace-nowrap text-sm font-bold tabular-nums text-indigo-200${g === null ? " text-right" : ""}`} aria-live="polite">{label}</p>
+      <p className={`whitespace-nowrap text-sm font-bold tabular-nums text-indigo-200${g === null ? " text-right" : ""}`} aria-live="polite">
+        {tag && <span className="mr-2 rounded bg-yellow-400 px-1.5 py-0.5 text-xs font-black uppercase text-night">{tag}</span>}
+        {label}
+      </p>
       {g !== null && <div className="flex items-center justify-end gap-2">
         {g === 5 && !cooling && <SlowDownSign />}
         {g !== null && <GateShifter gear={g} heat={cooling ? 0 : PLATE_HEAT[g - 1]} height={56} className="block h-14 w-auto" />}

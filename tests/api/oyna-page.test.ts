@@ -4,12 +4,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const SENTINEL = new Error("NEXT_REDIRECT");
 const redirect = vi.fn(() => { throw SENTINEL; });
 const getTodayState = vi.fn();
+const isSetLive = vi.fn(async () => false);
 
 vi.mock("next/navigation", () => ({ redirect: (...a: unknown[]) => (redirect as (...x: unknown[]) => never)(...a) }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/cache", () => ({ io: async () => {} }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
-vi.mock("@/server/game", () => ({ getTodayState: (...a: unknown[]) => getTodayState(...a) }));
+vi.mock("@/server/game", () => ({ getTodayState: (...a: unknown[]) => getTodayState(...a), isSetLive: (...a: unknown[]) => (isSetLive as (...x: unknown[]) => Promise<boolean>)(...a) }));
 vi.mock("@/components/game/Game", () => ({ Game: () => null }));
 
 import { TodayGame } from "@/app/oyna/page";

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Game } from "@/components/game/Game";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidPid, PID_COOKIE } from "@/lib/player";
-import { getTodayState } from "@/server/game";
+import { getTodayState, isSetLive } from "@/server/game";
 import { strings } from "@/lib/strings";
 
 // The player id lives in a cookie, so everything below is rendered per request (never cached).
@@ -19,7 +19,8 @@ export async function TodayGame() {
   const state = await getTodayState(createAdminClient(), isValidPid(raw) ? raw : NO_PLAYER);
   // No game today: send the player to the start screen, which says "coming soon".
   if (state.status !== "live") redirect("/");
-  return <Game key={state.date} initial={state} />;
+  const zorOpen = await isSetLive(createAdminClient(), state.date, "zor");
+  return <Game key={state.date} initial={state} zorOpen={zorOpen} />;
 }
 
 export default function Oyna() {

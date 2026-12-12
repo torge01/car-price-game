@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import type { DayResults } from "@/lib/types";
+import type { DayResults, Mode } from "@/lib/types";
 import { strings } from "@/lib/strings";
 import { formatMultiplier } from "@/lib/format";
 import { RankLine } from "./RankLine";
@@ -51,7 +51,7 @@ function InsiderIcon() {
   );
 }
 
-function ScoreCard({ results, revealAt }: { results: DayResults; revealAt: number }) {
+function ScoreCard({ results, revealAt, tag }: { results: DayResults; revealAt: number; tag?: string }) {
   const { score, rank, players } = results;
   const top = isTopTier(rank, players);
   const shown = useCountUp(score, 1000, 1, revealAt + 150);
@@ -80,7 +80,10 @@ function ScoreCard({ results, revealAt }: { results: DayResults; revealAt: numbe
       <div className="karne-hero-body flex items-end gap-3 lg:gap-6">
         <ScoreGauge score={score} className="w-[146px] lg:w-[230px]" />
         <div className="flex min-w-0 flex-col gap-1.5 pb-1 lg:gap-2.5">
-          <p className="text-xs font-semibold text-indigo-300 lg:text-sm">{strings.dailyScore}</p>
+          <p className="text-xs font-semibold text-indigo-300 lg:text-sm">
+            {tag && <span className="mr-2 rounded bg-yellow-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-night">{tag}</span>}
+            {strings.dailyScore}
+          </p>
           <p className="flex items-baseline text-[40px] font-bold leading-none tracking-tight tabular-nums text-indigo-100 lg:text-6xl">
             <span aria-hidden="true">
               <span className="mr-0.5 text-[0.6em] text-yellow-400">×</span>
@@ -98,7 +101,14 @@ function ScoreCard({ results, revealAt }: { results: DayResults; revealAt: numbe
   );
 }
 
-export function ResultsView({ date, results, celebrate = false }: { date: string; results: DayResults; celebrate?: boolean }) {
+type ResultsProps = {
+  date: string; results: DayResults; celebrate?: boolean;
+  mode?: Mode;
+  /** A zor set is live today (the page decides). The link shows on the regular results only. */
+  zorOpen?: boolean;
+};
+
+export function ResultsView({ date, results, celebrate = false, mode = "regular", zorOpen = false }: ResultsProps) {
   const { players, histogram } = results;
   const cars = [...results.perCar].sort((a, b) => a.position - b.position);
   const rowsEndAt = celebrate ? rowTimeline(cars, true).endMs + 150 : 0;
@@ -113,7 +123,7 @@ export function ResultsView({ date, results, celebrate = false }: { date: string
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2.5 px-4 pb-4 pt-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8 lg:px-10 lg:py-8">
         <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-5">
           <div className="order-1">
-            <ScoreCard results={results} revealAt={heroAt} />
+            <ScoreCard results={results} revealAt={heroAt} tag={mode === "zor" ? strings.zorTag : undefined} />
           </div>
           <section aria-label={strings.scoreChartLabel} style={{ "--chart-delay": `${heroAt + 250}ms` } as CSSProperties}
             className="order-2 flex min-h-[112px] flex-1 flex-col rounded-3xl border border-hairline bg-panel px-4 pb-2 pt-3 lg:max-h-[340px] lg:px-6 lg:py-5">
@@ -128,8 +138,11 @@ export function ResultsView({ date, results, celebrate = false }: { date: string
           <div className="order-3">
             <CarRows cars={cars} show={celebrate} />
           </div>
+          {mode === "regular" && zorOpen && (
+            <Link href="/zor" className="order-5 text-center text-base font-bold text-yellow-400 hover:underline">{strings.zorResultsLink}</Link>
+          )}
           <div className="order-5 grid shrink-0 grid-cols-[1.4fr_1fr] gap-3">
-            <ShareButton date={date} results={results}
+            <ShareButton date={date} results={results} mode={mode}
               className="flex h-13 items-center justify-center gap-2 rounded-full bg-indigo-600 text-base font-semibold text-white shadow-lg shadow-indigo-600/40 transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-600/40" />
             <Link href="/"
               className="flex h-13 items-center justify-center gap-2 rounded-full border border-white/15 bg-panel text-base font-semibold text-indigo-200 transition hover:bg-panel-raised focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200/30">

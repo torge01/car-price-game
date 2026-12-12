@@ -13,6 +13,8 @@ type Props = {
   reveal: CarReveal;
   isLast: boolean;
   onNext: () => void;
+  /** Car title, shown at the top (zor mode only: regular players already saw it). */
+  title?: string;
 };
 
 type Direction = "low" | "high" | "spot";
@@ -89,7 +91,7 @@ function DiffBadge({ direction, missText, multiplier }: { direction: Direction; 
   );
 }
 
-export function RevealView({ reveal, isLast, onNext }: Props) {
+export function RevealView({ reveal, isLast, onNext, title }: Props) {
   const { price, guess, multiplier, histogram, rank } = reveal;
   const { total } = histogram;
   const direction = directionOf(guess, price, multiplier);
@@ -104,6 +106,7 @@ export function RevealView({ reveal, isLast, onNext }: Props) {
   return (
     <div className="flex min-h-[calc(100dvh-var(--topbar-h))] flex-col bg-night text-indigo-100">
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 px-4 pb-6 pt-4">
+        {title && <h2 className="text-balance text-center text-xl font-bold text-white">{title}</h2>}
         <section aria-label={strings.scoreAndPrice}
           className={`answer-rise card-surface relative rounded-[28px] px-5 py-5${direction === "spot" ? " ring-2 ring-yellow-400" : ""}`}>
           <div className="relative flex flex-col">

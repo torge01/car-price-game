@@ -268,4 +268,47 @@ describe("Game", () => {
     const r = render(<Game initial={live({ reveals: cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06)), results })} />);
     expect(r.container.innerHTML).not.toMatch(/green-/);
   });
+
+  describe("zor mode", () => {
+    const zorCars = [1, 2, 3, 4, 5].map((n) => ({ id: `zcar-${n}`, position: n, photos: [] as string[] }));
+    const zor = (over: Record<string, unknown> = {}) =>
+      ({ status: "live", date: "2026-12-07", mode: "zor", cars: zorCars, reveals: [], results: null, mosaic: null, ...over }) as never;
+    const zreveal = (n: number) => ({ ...reveal(n, 850000, 800000, 1.06), carId: `zcar-${n}`, title: `Zor Araç ${n}` });
+
+    it("shows photos, the hint and the Zor tag, with no title or details", () => {
+      render(<Game initial={zor()} />);
+      expect(screen.getByText(strings.zorHint)).toBeTruthy();
+      expect(screen.getByText(strings.zorTag)).toBeTruthy();
+      expect(screen.getByText("Araba 1 / 5")).toBeTruthy();
+      expect(screen.queryByRole("table")).toBeNull();
+      expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    });
+    it("reveals the title after a guess", async () => {
+      vi.stubGlobal("fetch", respond(200, { reveal: zreveal(1), results: null }));
+      render(<Game initial={zor()} />);
+      guess("800000");
+      await waitFor(() => expect(screen.getByText("Zor Araç 1")).toBeTruthy());
+    });
+    it("regular reveal does not show the title", async () => {
+      vi.stubGlobal("fetch", respond(200, { reveal: reveal(1, 850000, 800000, 1.06), results: null }));
+      render(<Game initial={live()} />);
+      guess("800000");
+      await screen.findByText(strings.priceLabel);
+      expect(screen.queryByText("Test Araba 1")).toBeNull();
+    });
+    it("zor results: tag, no link to /zor", () => {
+      const all = zorCars.map((c, i) => zreveal(i + 1));
+      render(<Game initial={zor({ reveals: all, results })} zorOpen />);
+      expect(screen.getByText(strings.zorTag)).toBeTruthy();
+      expect(screen.queryByRole("link", { name: strings.zorResultsLink })).toBeNull();
+    });
+    it("regular results link to /zor only when zorOpen", () => {
+      const all = cars.map((c, i) => reveal(i + 1, 850000, 800000, 1.06));
+      render(<Game initial={live({ reveals: all, results })} zorOpen />);
+      expect(screen.getByRole("link", { name: strings.zorResultsLink }).getAttribute("href")).toBe("/zor");
+      cleanup();
+      render(<Game initial={live({ reveals: all, results })} />);
+      expect(screen.queryByRole("link", { name: strings.zorResultsLink })).toBeNull();
+    });
+  });
 });

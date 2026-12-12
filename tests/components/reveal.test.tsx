@@ -59,4 +59,12 @@ describe("answer screen", () => {
     expect(screen.getByRole("button", { name: "Piyasa Bilgini Gör" })).toBeTruthy();
     expect(document.querySelectorAll(".answer-spark")).toHaveLength(10);
   });
+
+  it("shows the car title at the top only when given", () => {
+    render(<RevealView reveal={reveal(1, 1_000_000, 800_000, 1.25)} isLast={false} onNext={() => {}} title="Zor Araç 1" />);
+    expect(screen.getByText("Zor Araç 1")).toBeTruthy();
+    cleanup();
+    render(<RevealView reveal={reveal(1, 1_000_000, 800_000, 1.25)} isLast={false} onNext={() => {}} />);
+    expect(screen.queryByText("Test Araba 1")).toBeNull();
+  });
 });
