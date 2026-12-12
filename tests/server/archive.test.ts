@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { getPastDayState, submitLateGuess } from '@/server/archive';
+import { getArchiveShelf, getPastDayState, submitLateGuess } from '@/server/archive';
 import { getDayResults } from '@/server/game';
 import { dailyScore, multiplier } from '@/lib/scoring';
 import { MAX_GUESS } from '@/lib/format';
@@ -235,5 +235,57 @@ describe('getPastDayState', () => {
     expect(await submitLateGuess(db, me, 'nope', 1000, now)).toEqual({ ok: false, error: 'not_found' });
     const { data } = await db.from('cars').insert({ ...(await db.from('cars').select('*').eq('id', ids[0]).single()).data!, id: undefined, status: 'draft', play_date: null, position: null }).select('id').single();
     expect(await submitLateGuess(db, me, data!.id, 1000, now)).toEqual({ ok: false, error: 'not_found' });
+  });
+});
+
+describe('getArchiveShelf', () => {
+  it('newest first, only live days, window only', async () => {
+    await seedDay(db, '2026-12-11', PRICES);
+    await seedDay(db, '2026-12-09', PRICES);
+    await seedDay(db, '2026-11-11', PRICES);
+    await seedDay(db, '2026-12-10', PRICES.slice(0, 4));
+    const shelf = await getArchiveShelf(db, randomUUID(), now);
+    expect(shelf.map((d) => d.date)).toEqual(['2026-12-11', '2026-12-09']);
+    for (const d of shelf) {
+      expect(d.regular).toEqual({ status: 'open' });
+      expect(d.zor).toBeNull();
+    }
+  });
+
+  it('zor set appears beside regular', async () => {
+    await seedDay(db, '2026-12-11', PRICES);
+    await seedDay(db, '2026-12-11', PRICES, { mode: 'zor' });
+    const shelf = await getArchiveShelf(db, randomUUID(), now);
+    expect(shelf).toEqual([{ date: '2026-12-11', regular: { status: 'open' }, zor: { status: 'open' } }]);
+  });
+
+  it('progress and finished', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const me = randomUUID();
+    await onDay(me, ids, 1.1, [0, 1]);
+    expect((await getArchiveShelf(db, me, now))[0].regular).toEqual({ status: 'progress', done: 2, total: 5 });
+    for (const i of [2, 3, 4]) expectOk(await submitLateGuess(db, me, ids[i], Math.round(PRICES[i] * 1.3), now));
+    const mults = [0, 1].map((i) => multiplier(Math.round(PRICES[i] * 1.1), PRICES[i]))
+      .concat([2, 3, 4].map((i) => multiplier(Math.round(PRICES[i] * 1.3), PRICES[i])));
+    const set = (await getArchiveShelf(db, me, now))[0].regular;
+    if (set?.status !== 'finished') throw new Error('not finished');
+    expect(set.score).toBeCloseTo(dailyScore(mults), 6);
+  });
+
+  it('shelf counts 4', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    await db.from('cars').update({ status: 'pulled' }).eq('id', ids[1]);
+    const me = randomUUID();
+    await onDay(me, ids, 1.1, [0]);
+    expect((await getArchiveShelf(db, me, now))[0].regular).toEqual({ status: 'progress', done: 1, total: 4 });
+  });
+
+  it('shelf has no titles or prices', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const me = randomUUID();
+    await onDay(me, ids, 1.1, [0]);
+    const json = JSON.stringify(await getArchiveShelf(db, me, now));
+    expect(json).not.toContain('Araç');
+    for (const price of PRICES) expect(json).not.toContain(String(price));
   });
 });

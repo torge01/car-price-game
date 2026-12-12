@@ -1,7 +1,7 @@
-import { inArchive } from '@/lib/archive';
+import { archiveWindow, inArchive } from '@/lib/archive';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { multiplier } from '@/lib/scoring';
-import type { CarReveal, DayResults, Mode, TodayState } from '@/lib/types';
+import type { CarReveal, DayResults, Mode, ShelfDay, ShelfSet, TodayState } from '@/lib/types';
 import type { Db } from '@/lib/supabase/admin';
 import {
   buildReveal, choosePlayerCars, dayResultsFrom, getDayResults, holdsFivePositions, loadDayCars, toPhotoCar, toPublicCar,
@@ -133,4 +133,47 @@ export async function submitLateGuess(
     finishedResults(db, playerId, date, mode, played),
   ]);
   return { ok: true, reveal, results };
+}
+
+type ShelfCar = { id: string; status: string; position: number };
+
+/** The last 30 days, newest first, with this player's progress per set. No titles, prices or photos are read. */
+export async function getArchiveShelf(db: Db, playerId: string, now: Date = new Date()): Promise<ShelfDay[]> {
+  const { from, to } = archiveWindow(now);
+  const [carsRes, onRes, lateRes] = await Promise.all([
+    db.from('cars').select('id, status, mode, play_date, position').gte('play_date', from).lte('play_date', to).in('status', ['approved', 'pulled']),
+    db.from('guesses').select('car_id, multiplier, cars!inner(play_date)').eq('player_id', playerId).gte('cars.play_date', from).lte('cars.play_date', to),
+    db.from('late_guesses').select('car_id, multiplier, cars!inner(play_date)').eq('player_id', playerId).gte('cars.play_date', from).lte('cars.play_date', to),
+  ]);
+  if (carsRes.error) throw carsRes.error;
+  if (onRes.error) throw onRes.error;
+  if (lateRes.error) throw lateRes.error;
+
+  const multOf = new Map<string, number>();
+  for (const g of [...(lateRes.data ?? []), ...(onRes.data ?? [])]) multOf.set(g.car_id as string, Number(g.multiplier));
+
+  const sets = new Map<string, Map<Mode, ShelfCar[]>>();
+  for (const c of carsRes.data ?? []) {
+    const date = c.play_date as string;
+    const byMode = sets.get(date) ?? new Map<Mode, ShelfCar[]>();
+    const list = byMode.get(c.mode as Mode) ?? [];
+    list.push({ id: c.id as string, status: c.status as string, position: c.position as number });
+    byMode.set(c.mode as Mode, list);
+    sets.set(date, byMode);
+  }
+
+  const shelfSet = (dayCars: ShelfCar[] | undefined): ShelfSet | null => {
+    if (!dayCars || !holdsFivePositions(dayCars)) return null;
+    const { cars, guessed } = choosePlayerCars(dayCars, new Set(multOf.keys()));
+    if (guessed.size === 0) return { status: 'open' };
+    if (guessed.size < cars.length) return { status: 'progress', done: guessed.size, total: cars.length };
+    const logSum = cars.reduce((sum, c) => sum + Math.log(multOf.get(c.id)!), 0);
+    return { status: 'finished', score: Math.exp(logSum / cars.length) };
+  };
+
+  return [...sets.keys()]
+    .sort()
+    .reverse()
+    .map((date) => ({ date, regular: shelfSet(sets.get(date)!.get('regular')), zor: shelfSet(sets.get(date)!.get('zor')) }))
+    .filter((d) => d.regular !== null || d.zor !== null);
 }

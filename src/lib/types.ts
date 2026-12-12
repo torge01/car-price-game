@@ -9,6 +9,11 @@ export type CarSpecs = {
   paintedParts: string[]; changedParts: string[]; damageRecordTL: number | null;
 };
 export type Mode = 'regular' | 'zor';
+
+/** One set (regular or zor) of a past day on the archive shelf. */
+export type ShelfSet = { status: 'open' } | { status: 'progress'; done: number; total: number } | { status: 'finished'; score: number };
+/** One shelf row; null means that set was not live. */
+export type ShelfDay = { date: string; regular: ShelfSet | null; zor: ShelfSet | null };
 /** What zor mode sends before a guess: the photos (public URLs, in order) and nothing else. */
 export type PhotoCar = { id: string; position: number; photos: string[] };
 export type PublicCar = PhotoCar & {
