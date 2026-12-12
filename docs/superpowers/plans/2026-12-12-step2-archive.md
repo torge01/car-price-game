@@ -179,7 +179,7 @@ Expected: PASS.
 - [ ] **Step 2: Run to verify they fail.** Run: `npx vitest run tests/server/archive.test.ts`. Expected: FAIL.
 
 - [ ] **Step 3: Implement `getArchiveShelf`.**
-  1. One cars query: `id, status, mode, play_date, position, photos`, with `play_date` between `from` and `to` and status in approved/pulled.
+  1. One cars query: `id, status, mode, play_date, position` (no titles, prices or photos), with `play_date` between `from` and `to` and status in approved/pulled.
   2. The player's guesses from each table, each one query with an inner embed filtered on the window: `select('car_id, multiplier, cars!inner(play_date)').eq('player_id', pid).gte('cars.play_date', from).lte('cars.play_date', to)`. Don't use a long `.in()` list.
   3. Group by `(play_date, mode)`. Keep only sets that pass `holdsFivePositions`, run them through `choosePlayerCars`, and score finished sets as `exp(mean(ln m))`.
 
