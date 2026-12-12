@@ -10,7 +10,7 @@ import { fingerprint, mosaicBase } from '@/server/mosaic/names';
 export type { Db };
 
 type Photo = { path: string; width?: number; height?: number };
-type PublicCarRow = {
+export type PublicCarRow = {
   id: string; status: string; position: number; title: string; city: string | null;
   district: string | null; listed_on: string | null; specs: CarSpecs; photos: Photo[];
 };
@@ -19,7 +19,7 @@ type CarStatsRow = {
   price: number | string; guess: number | string; multiplier: number; total: number; bins: number[];
   others: number; others_worse: number; guesses: (number | string)[] | null;
 };
-type DayStatsRow = { score: number | null; players: number; worse: number; bins: number[] };
+export type DayStatsRow = { score: number | null; players: number; worse: number; bins: number[] };
 
 // Explicit column list: the `price` column is never selected for player-facing reads.
 const PUBLIC_COLUMNS = 'id, status, position, title, city, district, listed_on, specs, photos';
@@ -29,11 +29,11 @@ export function photoUrl(db: Db, path: string): string {
   return db.storage.from('photos').getPublicUrl(path).data.publicUrl;
 }
 
-function toPhotoCar(db: Db, r: PublicCarRow): PhotoCar {
+export function toPhotoCar(db: Db, r: PublicCarRow): PhotoCar {
   return { id: r.id, position: r.position, photos: (r.photos ?? []).map((p) => photoUrl(db, p.path)) };
 }
 
-function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
+export function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
   return {
     id: r.id,
     position: r.position,
@@ -47,7 +47,7 @@ function toPublicCar(db: Db, r: PublicCarRow): PublicCar {
 }
 
 /** Cars of the day in this mode that count (approved or pulled), without prices. */
-async function loadDayCars(db: Db, date: string, mode: Mode): Promise<PublicCarRow[]> {
+export async function loadDayCars(db: Db, date: string, mode: Mode): Promise<PublicCarRow[]> {
   const { data, error } = await db
     .from('cars')
     .select(PUBLIC_COLUMNS)
@@ -65,23 +65,37 @@ async function loadDayCars(db: Db, date: string, mode: Mode): Promise<PublicCarR
  * `day_scores`, migration 0007); otherwise they get the approved car. A pulled car whose position was not refilled is
  * left out. `guessed` holds the ids of the returned cars the player has guessed.
  */
-async function pickPlayerCars(db: Db, playerId: string, dayCars: PublicCarRow[]): Promise<{ cars: PublicCarRow[]; guessed: Set<string> }> {
+export function choosePlayerCars<T extends { id: string; status: string; position: number }>(
+  dayCars: T[],
+  mine: Set<string>,
+): { cars: T[]; guessed: Set<string> } {
   const approved = dayCars.filter((c) => c.status === 'approved');
   const slots = new Set(approved.map((c) => c.position));
   const candidates = dayCars.filter((c) => slots.has(c.position));
-  if (candidates.length === 0) return { cars: [], guessed: new Set() };
-  const res = await db.from('guesses').select('car_id').eq('player_id', playerId).in('car_id', candidates.map((c) => c.id));
-  if (res.error) throw res.error;
-  const mine = new Set((res.data ?? []).map((g) => g.car_id as string));
   const cars = approved
     .map((a) => (mine.has(a.id) ? a : candidates.find((c) => c.position === a.position && c.status === 'pulled' && mine.has(c.id)) ?? a))
     .sort((x, y) => x.position - y.position);
   return { cars, guessed: new Set(cars.filter((c) => mine.has(c.id)).map((c) => c.id)) };
 }
 
+async function pickPlayerCars(db: Db, playerId: string, dayCars: PublicCarRow[]): Promise<{ cars: PublicCarRow[]; guessed: Set<string> }> {
+  const slots = new Set(dayCars.filter((c) => c.status === 'approved').map((c) => c.position));
+  const candidates = dayCars.filter((c) => slots.has(c.position));
+  if (candidates.length === 0) return { cars: [], guessed: new Set() };
+  const res = await db.from('guesses').select('car_id').eq('player_id', playerId).in('car_id', candidates.map((c) => c.id));
+  if (res.error) throw res.error;
+  return choosePlayerCars(dayCars, new Set((res.data ?? []).map((g) => g.car_id as string)));
+}
+
 /** Counted in SQL (`car_guess_stats`) so it stays correct past the API row cap. */
-async function buildReveal(db: Db, carId: string, playerId: string, title: string): Promise<CarReveal> {
-  const { data, error } = await db.rpc('car_guess_stats', { p_car: carId, p_player: playerId }).maybeSingle();
+export async function buildReveal(
+  db: Db,
+  carId: string,
+  playerId: string,
+  title: string,
+  fn: 'car_guess_stats' | 'late_car_guess_stats' = 'car_guess_stats',
+): Promise<CarReveal> {
+  const { data, error } = await db.rpc(fn, { p_car: carId, p_player: playerId }).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error('no stored guess for this player');
   const row = data as CarStatsRow;
@@ -100,6 +114,32 @@ async function buildReveal(db: Db, carId: string, playerId: string, title: strin
       total: row.total,
     },
     rank: row.others > 0 ? row.others - row.others_worse + 1 : null,
+  };
+}
+
+/** The shared tail of `getDayResults`: the stats row plus the cars played, their prices and the player's guesses. */
+export function dayResultsFrom(
+  stats: DayStatsRow,
+  cars: { id: string; position: number; title: string }[],
+  priceOf: Map<string, number>,
+  guessOf: Map<string, { multiplier: number; guess: number }>,
+): DayResults | null {
+  if (stats.score === null) return null;
+  return {
+    score: stats.score,
+    rank: stats.players > 1 ? stats.players - stats.worse : null,
+    players: stats.players,
+    histogram: { bins: stats.bins, youPos: scorePosition(stats.score) },
+    perCar: cars.map((c) => {
+      const mine = guessOf.get(c.id);
+      return {
+        position: c.position,
+        title: c.title,
+        multiplier: mine?.multiplier ?? 1,
+        guess: mine?.guess ?? 0,
+        price: priceOf.get(c.id) ?? 0,
+      };
+    }),
   };
 }
 
@@ -124,22 +164,7 @@ export async function getDayResults(db: Db, playerId: string, date: string, mode
     (guessRes.data ?? []).map((g) => [g.car_id as string, { multiplier: g.multiplier as number, guess: Number(g.guess) }]),
   );
 
-  return {
-    score: stats.score,
-    rank: stats.players > 1 ? stats.players - stats.worse : null,
-    players: stats.players,
-    histogram: { bins: stats.bins, youPos: scorePosition(stats.score) },
-    perCar: cars.map((c) => {
-      const mine = byCar.get(c.id);
-      return {
-        position: c.position,
-        title: c.title,
-        multiplier: mine?.multiplier ?? 1,
-        guess: mine?.guess ?? 0,
-        price: priceOf.get(c.id) ?? 0,
-      };
-    }),
-  };
+  return dayResultsFrom(stats, cars, priceOf, byCar);
 }
 
 /** True when the player has a guess for every slot of the day (see `pickPlayerCars`). */
@@ -161,7 +186,7 @@ function dayMosaic(db: Db, date: string, dayCars: PublicCarRow[]): DayMosaic | n
 }
 
 /** Live when all 5 positions are held. A pulled car and its replacement share a position (migration 0006), so count positions. */
-function holdsFivePositions(dayCars: PublicCarRow[]): boolean {
+export function holdsFivePositions(dayCars: { position: number }[]): boolean {
   return new Set(dayCars.map((c) => c.position)).size === 5;
 }
 
