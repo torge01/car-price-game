@@ -41,6 +41,8 @@ export function testDb(): Db {
 export async function resetDb(db: Db): Promise<void> {
   const g = await db.from('guesses').delete().not('car_id', 'is', null);
   if (g.error) throw g.error;
+  const l = await db.from('late_guesses').delete().not('car_id', 'is', null);
+  if (l.error) throw l.error;
   const c = await db.from('cars').delete().not('id', 'is', null);
   if (c.error) throw c.error;
 }
