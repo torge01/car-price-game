@@ -182,3 +182,8 @@ Ruling: real listing number remains in git history before 9855a3a — history re
 Final re-review (Sonnet): all findings ADDRESSED, no Critical/Important. One Minor: formatGuessInput regrouped hand-typed "1.500.0" → "15.000", contrary to the brief ("leave non-grouped input as typed").
 Ruling: controller fixed that Minor directly (one function + tests, 337/337) instead of a second fix wave — it contradicts the brief and Turkish users commonly type dotted thousands — cost if wrong: an unreviewed 10-line change in format.ts; covered by unit + component tests.
 Final review: complete. Out-of-scope notes (stale NEXT-STEPS.md line, historical NEXT_PUBLIC_SITE_URL in plan doc) parked as harmless.
+
+## Chat 13 — step 0 regular-only safety (plan docs/superpowers/plans/2026-12-12-step0-regular-only-safety.md)
+Task 1: Ruling: plan said 'day_score_stats is 0002's body'; the live body is 0005's (30 bins, ln 3) — copied 0005's, caught by the existing bins test — none if wrong (test pins it).
+Task 4: Ruling: test 'a zor car in the same slot does not block a regular draft' passed before Task 4's code — the per-mode cars_slot index from Task 1 already guarantees it; kept as a regression guard — none.
+Task 5: Ruling: listScheduledCars (admin list) still lists every mode, unlabeled — only the owner sees it, and the mode label belongs to step 1's admin work — cost: during the step-1 preview the live admin list shows zor cars without a 'zor' tag.
