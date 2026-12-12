@@ -74,7 +74,11 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
   4. Only after that may any zor car be approved. Older code reads a day's cars by date only and would mix zor cars into the regular game.
 - Known, accepted until step 1: the admin car list shows zor cars without a "zor" tag.
 - DONE 2026-12-12: 0008 pushed to the live database (`db push --remote`; the CLI's first two tries timed out connecting, the third worked), live pages checked; `zor-step0` previewed, then fast-forwarded into `main` (1b40e3d) on the owner's "go live"; live pages checked again. Zor cars may now be approved (no admin choice for it until step 1).
-- NEXT: step 1 (zor mod). Write its plan from spec §5 with superpowers:writing-plans, and write the v0 prompts (home doors, Zor look) in `docs/design-prompts.md`. Then step 2 (archive).
+- Step 1 (zor mod) built on branch `zor-step1` (plan `docs/superpowers/plans/2026-12-12-step1-zor-mod.md`, subagent-driven, final review on Opus clean after one fix wave). No migration. What's in: the server plays `mode` regular or zor (`getTodayState(db, pid, now, mode)`, `isSetLive`); zor sends only `{id, position, photos}` until a car is guessed, the reveal carries the title; `/zor` page (photo-only `PhotoOnlyView`, Zor tag in the top bar, title on the answer card, Zor tag on the score card, zor share text); "Daha zoruna var mısın? →" on the regular results when zor is live; Zor door on the start screen (`src/lib/zorDoor.ts`: none / open / progress / finished with score); admin: "Oyun" Normal/Zor select on the car page (locked like the slot), schedule shows `5/5` and `Zor N/5` with cars under Normal / Zor; a zor failure never breaks the home page or `/oyna`. Seed has 5 zor cars; e2e plays them. 508 tests, lint, build, e2e green.
+- How the owner adds zor cars: upload as usual, then on the car page pick "Oyun: Zor", a day and a slot 1–5, approve. A day's zor set goes live when its 5 slots are held.
+- Texts are placeholders (docs/text-review.md "Zor mod" Z1–Z9). v0 Prompts 7–8 (docs/design-prompts.md) wait for the owner's design; port that branch onto StartScreen, PhotoOnlyView, TopBar, RevealView, ResultsView as-is.
+- Deferred minors (owner may batch later): results top bar has no Zor tag (it is on the score card); admin car preview shows the full listing for zor cars; "Zor 0/5" shown on empty days.
+- NEXT after step 1 is live: step 2 (archive), its own plan from spec §6.
 
 ## Chat 12 — New texts, dark screens, gearbox, results show: DONE and live (2026-12-12)
 

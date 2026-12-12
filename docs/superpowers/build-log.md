@@ -191,3 +191,22 @@ Task 5: Ruling: listScheduledCars (admin list) still lists every mode, unlabeled
   Final: minor (deferred): 0008 relies on the CLI's one-transaction apply — comment added, no begin/commit.
   Final: minor (deferred): NEXT-STEPS could say outright that pushing zor-step0 before 0008 is live breaks only its preview.
   Final: minor (deferred): no test that two zor cars in one slot clash (per-mode index half-pinned).
+
+## Chat 13 — step 1 zor mod (plan docs/superpowers/plans/2026-12-12-step1-zor-mod.md)
+  | T1 self | tsc step may break Game/StartScreen on the union cars type | Ruling: T1 may add minimal narrowing in components (e.g. treat cars as PublicCar when mode regular); T5 does the real zor UI — cost: small churn |
+  | T5 self | results link shown whenever zorOpen, even if zor already finished | Ruling: accept — the link then opens the zor results; spec only requires hiding it when zor is not live — cost: none |
+  Task 1: Ruling: implementer deleted step-0 test 'refuses a guess on a zor car' — the spec now allows zor guesses; zor guessing is covered by 'a zor guess reveals the price and the title' — cost: none.
+  Task 1: minor (deferred): dead `reg`/void in a test; ZOR_PRICES shadowed; `as Mode` casts on untyped rows in game.ts.
+  Task 2: minor (deferred): long JSDoc at admin/cars.ts:64; no test for a pulled car's mode change → slot_locked.
+  Task 3: minor (deferred): "Zor 0/5" shown on empty days and zorLive unused in Schedule; `uppercase` on Turkish headings; a regression-only test never red.
+  Task 4: minor (deferred): duplicate `import type` from @/lib/types in ShareButton.tsx.
+  Task 5: minor (deferred): `car as PublicCar` cast in Game.tsx; /oyna second client + sequential isSetLive call; no test that zorOpen reaches Game; link and share row share `order-5` in ResultsView.
+  Task 6: Ruling: zorDoor unit test was never seen red (file created first) — the function is 4 branches, each pinned by a test, and the StartScreen door tests were red first — cost: low.
+  Task 6: minor (deferred): home page Promise.all — a zor query failure also fails the start screen; no zorDoor test for reveals of unknown cars.
+  Task 7: minor (deferred): results "Zor" tag check uses .first(); door score regex hard-codes the format.
+  Final: Ruling: re-graded Minor 1 (a zor query failure breaks the home page and /oyna) to Important by effect on the live site — fix wave.
+  Final: Ruling: re-graded Minor 2 (home page reads the clock twice; regular and zor can disagree at Istanbul midnight) to Important by effect — fix wave (one `now`).
+  Final: minor (deferred): results TopBar shows no Zor tag (the tag is on the score card).
+  Final: minor (deferred): admin CarEditor preview shows the full listing for zor cars, not the photo-only view.
+  Final: Ruling: spec 5.2 said 'conflict' for a held target; plan and code say 'slot_taken' (the existing admin error with the blocker's name) — slot_taken is what the owner already sees for slot clashes — cost: none.
+  Final: Ruling: spec 5.4 mentioned the new-car form; the Normal/Zor choice lives on the car page next to day and slot (the upload form has no slot fields) — cost: owner picks Zor after upload, one extra step.
