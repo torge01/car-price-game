@@ -15,7 +15,7 @@ vi.mock("@/components/game/Game", () => ({ Game: () => null }));
 
 import { TodayGame } from "@/app/oyna/page";
 
-beforeEach(() => { redirect.mockClear(); getTodayState.mockReset(); });
+beforeEach(() => { redirect.mockClear(); getTodayState.mockReset(); isSetLive.mockReset(); isSetLive.mockResolvedValue(false); });
 
 describe("/oyna page", () => {
   it("oyna redirects to the start screen when not live", async () => {
@@ -27,5 +27,12 @@ describe("/oyna page", () => {
     getTodayState.mockResolvedValue({ status: "live", date: "2026-12-07", cars: [], reveals: [], results: null, mosaic: null });
     await TodayGame();
     expect(redirect).not.toHaveBeenCalled();
+  });
+  it("renders with zorOpen false when isSetLive throws", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getTodayState.mockResolvedValue({ status: "live", date: "2026-12-07", cars: [], reveals: [], results: null, mosaic: null });
+    isSetLive.mockRejectedValue(new Error("zor boom"));
+    const el = (await TodayGame()) as { props: { zorOpen: boolean } };
+    expect(el.props.zorOpen).toBe(false);
   });
 });

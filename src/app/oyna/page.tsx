@@ -19,7 +19,13 @@ export async function TodayGame() {
   const state = await getTodayState(createAdminClient(), isValidPid(raw) ? raw : NO_PLAYER);
   // No game today: send the player to the start screen, which says "coming soon".
   if (state.status !== "live") redirect("/");
-  const zorOpen = await isSetLive(createAdminClient(), state.date, "zor");
+  // The zor door fails soft: a zor error must never break the regular game.
+  let zorOpen = false;
+  try {
+    zorOpen = await isSetLive(createAdminClient(), state.date, "zor");
+  } catch (e) {
+    console.error("zor isSetLive failed", e);
+  }
   return <Game key={state.date} initial={state} zorOpen={zorOpen} />;
 }
 
