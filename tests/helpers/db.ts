@@ -45,18 +45,19 @@ export async function resetDb(db: Db): Promise<void> {
   if (c.error) throw c.error;
 }
 
-/** Inserts one car per price at positions 1..n. Returns car ids in position order. */
+/** Inserts one car per price at positions 1..n (mode left to the column default unless given). Returns car ids in position order. */
 export async function seedDay(
   db: Db,
   date: string,
   prices: number[],
-  opts: { status?: ('approved' | 'pulled')[] } = {},
+  opts: { status?: ('approved' | 'pulled')[]; mode?: 'regular' | 'zor' } = {},
 ): Promise<string[]> {
   const rows = prices.map((price, i) => ({
     status: opts.status?.[i] ?? 'approved',
+    ...(opts.mode ? { mode: opts.mode } : {}),
     play_date: date,
     position: i + 1,
-    title: `Test Araç ${i + 1}`,
+    title: `${opts.mode === 'zor' ? 'Zor' : 'Test'} Araç ${i + 1}`,
     city: 'İstanbul',
     district: 'Kadıköy',
     listed_on: date,

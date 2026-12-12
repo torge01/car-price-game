@@ -472,3 +472,62 @@ describe('a removed car that was replaced', () => {
     expect(s.results!.perCar).toHaveLength(4);
   });
 });
+
+describe('car mode (migration 0008)', () => {
+  const ZOR_PRICES = [500_000, 600_000, 700_000, 800_000, 900_000];
+
+  it('existing-style insert gets mode regular', async () => {
+    const ids = await seedDay(db, date, PRICES);
+    const { data, error } = await db.from('cars').select('mode').in('id', ids);
+    expect(error).toBeNull();
+    expect(data!.map((r) => r.mode)).toEqual(Array(5).fill('regular'));
+  });
+
+  it('rejects an unknown mode', async () => {
+    const { error } = await db.from('cars').insert({ status: 'draft', mode: 'hard' });
+    expect(error?.code).toBe('23514');
+  });
+
+  it('a regular and a zor car may share day and position, two of one mode may not', async () => {
+    await seedDay(db, date, PRICES);
+    await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const { error } = await db.from('cars').insert({ status: 'approved', play_date: date, position: 1, title: 'İkinci', price: 1 });
+    expect(error?.code).toBe('23505');
+    expect(error?.message).toContain('cars_slot');
+  });
+
+  it('day_scores without a mode counts regular cars only', async () => {
+    const reg = await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const a = randomUUID(), b = randomUUID();
+    await insertGuesses([
+      ...reg.map((id, i) => guessRow(a, id, PRICES[i], PRICES[i])),
+      ...zor.map((id, i) => guessRow(b, id, ZOR_PRICES[i] * 2, ZOR_PRICES[i])),
+    ]);
+    const plain = await db.rpc('day_scores', { d: date });
+    expect(plain.error).toBeNull();
+    expect((plain.data as { player_id: string }[]).map((r) => r.player_id)).toEqual([a]);
+    const z = await db.rpc('day_scores', { d: date, p_mode: 'zor' });
+    expect(z.error).toBeNull();
+    expect((z.data as { player_id: string }[]).map((r) => r.player_id)).toEqual([b]);
+  });
+
+  it("day_score_stats without a mode matches today's call shape", async () => {
+    const reg = await seedDay(db, date, PRICES);
+    const zor = await seedDay(db, date, ZOR_PRICES, { mode: 'zor' });
+    const a = randomUUID(), b = randomUUID();
+    await insertGuesses([
+      ...reg.map((id, i) => guessRow(a, id, PRICES[i], PRICES[i])),
+      ...zor.map((id, i) => guessRow(b, id, ZOR_PRICES[i] * 2, ZOR_PRICES[i])),
+    ]);
+    const plainA = await db.rpc('day_score_stats', { d: date, p_player: a }).single();
+    expect(plainA.error).toBeNull();
+    expect(plainA.data).toMatchObject({ players: 1 });
+    expect((plainA.data as { score: number }).score).toBeCloseTo(1, 6);
+    const zorB = await db.rpc('day_score_stats', { d: date, p_player: b, p_mode: 'zor' }).single();
+    expect(zorB.data).toMatchObject({ players: 1 });
+    expect((zorB.data as { score: number }).score).toBeCloseTo(2, 6);
+    const zorA = await db.rpc('day_score_stats', { d: date, p_player: a, p_mode: 'zor' }).single();
+    expect(zorA.data).toMatchObject({ score: null });
+  });
+});
