@@ -111,4 +111,18 @@ describe("StartScreen", () => {
       expect(screen.getByRole("link", { name: /Kendini Zorlamak/ }).getAttribute("href")).toBe("/zor");
     });
   });
+
+  it("the archive door shows in live, finished and not-live states", () => {
+    const check = () => {
+      const a = screen.getByRole("link", { name: /Geçmiş günler/ });
+      expect(a.getAttribute("href")).toBe("/gecmis");
+      expect(a.textContent).toContain("son 30 gün");
+    };
+    const { unmount } = render(<StartScreen state={live()} zor={none} />);
+    check(); unmount();
+    const r = render(<StartScreen state={live({ reveals: cars.map((c, i) => reveal(i + 1, 1, 1, 1)), results })} zor={none} />);
+    check(); r.unmount();
+    render(<StartScreen state={{ status: "not_live", date: "2026-12-07", mode: "regular" }} zor={none} />);
+    check();
+  });
 });

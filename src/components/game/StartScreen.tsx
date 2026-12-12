@@ -43,6 +43,16 @@ function ZorDoorRow({ zor }: { zor: ZorDoor }) {
   );
 }
 
+/** The quiet third door: the last 30 days. Same look as the Zor door had before it went red. */
+function ArchiveDoorRow() {
+  return (
+    <Link href="/gecmis" className={`${door} bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm hover:bg-white/20`}>
+      <span className="font-bold">{strings.archiveTitle}</span>
+      <span className="text-indigo-100">{strings.archiveDoorSub}</span>
+    </Link>
+  );
+}
+
 export function StartScreen({ state, zor }: { state: TodayState; zor: ZorDoor }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -127,7 +137,7 @@ export function StartScreen({ state, zor }: { state: TodayState; zor: ZorDoor })
           </h1>
           <p className="text-indigo-100">{subtitle}</p>
         </header>
-        <section className="flex w-full flex-col items-center gap-4">{body}<ZorDoorRow zor={zor} /></section>
+        <section className="flex w-full flex-col items-center gap-4">{body}<ZorDoorRow zor={zor} /><ArchiveDoorRow /></section>
       </div>
     </div>
   );
