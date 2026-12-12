@@ -2,48 +2,49 @@ import type { Db } from '@/lib/supabase/admin';
 import { addDays, isCalendarDate, istanbulDate } from '@/lib/day';
 import { MAX_GUESS, MIN_GUESS } from '@/lib/format';
 import { rewriteWarningsForPhotos } from '@/lib/photoWarnings';
-import type { CarSpecs } from '@/lib/types';
+import type { CarSpecs, Mode } from '@/lib/types';
 import { MAX_APPROVE_PHOTOS, normalizeSpecs, SPEC_LIST_KEYS, SPEC_NUMBER_KEYS, SPEC_TEXT_KEYS } from '@/lib/specs';
 
 export const CARS_PER_DAY = 5;
 
-export type UpcomingDay = { date: string; filled: number; live: boolean };
+export type UpcomingDay = { date: string; filled: number; live: boolean; zorFilled: number; zorLive: boolean };
 export type DraftSummary = { id: string; title: string; createdAt: string };
 
 /**
- * `days` consecutive dates from `from`; `filled` counts the positions held by approved or pulled regular cars (a draft may hold
+ * `days` consecutive dates from `from`; `filled` counts the positions held by approved or pulled cars of each mode (`filled` regular, `zorFilled` zor) (a draft may hold
  * a slot too, it just does not count). A pulled car and its replacement share a position, so they count once.
  */
 export async function listUpcoming(db: Db, from: string, days: number): Promise<UpcomingDay[]> {
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
   const { data, error } = await db
     .from('cars')
-    .select('play_date, position')
-    .eq('mode', 'regular')
+    .select('play_date, position, mode')
     .in('status', ['approved', 'pulled'])
     .gte('play_date', dates[0])
     .lte('play_date', dates[dates.length - 1]);
   if (error) throw error;
   const held = new Map<string, Set<number>>();
   for (const row of data) {
-    if (!held.has(row.play_date)) held.set(row.play_date, new Set());
-    held.get(row.play_date)!.add(row.position);
+    const key = `${row.mode}:${row.play_date}`;
+    if (!held.has(key)) held.set(key, new Set());
+    held.get(key)!.add(row.position);
   }
   return dates.map((date) => {
-    const filled = held.get(date)?.size ?? 0;
-    return { date, filled, live: filled >= CARS_PER_DAY };
+    const filled = held.get(`regular:${date}`)?.size ?? 0;
+    const zorFilled = held.get(`zor:${date}`)?.size ?? 0;
+    return { date, filled, live: filled >= CARS_PER_DAY, zorFilled, zorLive: zorFilled >= CARS_PER_DAY };
   });
 }
 
 export type ScheduledCar = {
-  id: string; title: string; status: 'draft' | 'approved' | 'pulled'; playDate: string; position: number | null; photoCount: number;
+  id: string; title: string; mode: Mode; status: 'draft' | 'approved' | 'pulled'; playDate: string; position: number | null; photoCount: number;
 };
 
 /** Every car (any status) with a play date in `from..to` inclusive, by date then position. Lets the owner reach live, played and pulled cars. */
 export async function listScheduledCars(db: Db, from: string, to: string): Promise<ScheduledCar[]> {
   const { data, error } = await db
     .from('cars')
-    .select('id, title, status, play_date, position, photos')
+    .select('id, title, mode, status, play_date, position, photos')
     .gte('play_date', from)
     .lte('play_date', to)
     .order('play_date', { ascending: true })
@@ -51,7 +52,7 @@ export async function listScheduledCars(db: Db, from: string, to: string): Promi
     .order('status', { ascending: true }); // same slot: approved/draft before the pulled car it replaced
   if (error) throw error;
   return data.map((r) => ({
-    id: r.id, title: r.title, status: r.status, playDate: r.play_date as string, position: r.position,
+    id: r.id, title: r.title, mode: r.mode as Mode, status: r.status, playDate: r.play_date as string, position: r.position,
     photoCount: Array.isArray(r.photos) ? r.photos.length : 0,
   }));
 }
@@ -71,11 +72,11 @@ export const MAX_PHOTOS = MAX_APPROVE_PHOTOS;
 export type StoredPhoto = { path: string; width: number; height: number };
 export type CarPatch = Partial<{
   title: string; city: string | null; district: string | null; listedOn: string | null; specs: CarSpecs;
-  description: string; price: number | null; photos: StoredPhoto[]; playDate: string | null; position: number | null;
+  description: string; price: number | null; photos: StoredPhoto[]; playDate: string | null; position: number | null; mode: Mode;
 }>;
 export type UpdateError =
   | 'price_locked' | 'slot_taken' | 'invalid_photos' | 'not_found' | 'no_slot'
-  | 'slot_locked' | 'invalid_price' | 'invalid_date' | 'invalid_position' | 'invalid_field' | 'conflict';
+  | 'slot_locked' | 'invalid_price' | 'invalid_date' | 'invalid_position' | 'invalid_field' | 'invalid_mode' | 'conflict';
 export type UpdateResult = { ok: true } | { ok: false; error: UpdateError; blocker?: { id: string; title: string } };
 export type ApproveError = 'no_price' | 'no_title' | 'no_photos' | 'too_many_photos' | 'no_slot' | 'not_draft' | 'not_found';
 
@@ -105,7 +106,7 @@ function sameEntry(a: StoredPhoto, b: StoredPhoto) {
 }
 
 type CarRow = {
-  status: string; mode: 'regular' | 'zor'; photos: StoredPhoto[]; ai_warnings: string[]; play_date: string | null; position: number | null;
+  status: string; mode: Mode; photos: StoredPhoto[]; ai_warnings: string[]; play_date: string | null; position: number | null;
 };
 
 export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<UpdateResult> {
@@ -123,6 +124,7 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
   if (has('position') && patch.position !== null && !(Number.isInteger(patch.position) && patch.position! >= 1 && patch.position! <= 5)) {
     return fail('invalid_position');
   }
+  if (has('mode') && patch.mode !== 'regular' && patch.mode !== 'zor') return fail('invalid_mode');
   if (has('photos') && !Array.isArray(patch.photos)) return fail('invalid_photos');
 
   const found = await db.from('cars').select('status, mode, photos, ai_warnings, play_date, position').eq('id', id).maybeSingle();
@@ -159,7 +161,8 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
 
   const playDate = has('playDate') ? patch.playDate ?? null : car.play_date;
   const position = has('position') ? patch.position ?? null : car.position;
-  const slotChanges = playDate !== car.play_date || position !== car.position;
+  const mode = has('mode') ? patch.mode! : car.mode;
+  const slotChanges = playDate !== car.play_date || position !== car.position || mode !== car.mode;
   if (car.status !== 'draft' && slotChanges) {
     // A live (approved/pulled) car keeps its slot on record. A pulled car no longer blocks it (migration 0006),
     // so a replacement can take the position; the pulled one itself never moves.
@@ -181,6 +184,7 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
   if (has('price')) update.price = patch.price;
   if (has('playDate')) update.play_date = patch.playDate;
   if (has('position')) update.position = patch.position;
+  if (has('mode')) update.mode = patch.mode;
   if (Object.keys(update).length === 0) return { ok: true };
   update.updated_at = new Date().toISOString();
 
@@ -193,7 +197,7 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
     const msg = `${res.error.message} ${res.error.details ?? ''}`;
     if (res.error.code === '23505' && msg.includes('cars_slot')) {
       // Name the car that actually holds the slot, not a pulled car sharing it.
-      const b = await db.from('cars').select('id, title').eq('play_date', playDate).eq('mode', car.mode).eq('position', position).neq('status', 'pulled').maybeSingle();
+      const b = await db.from('cars').select('id, title').eq('play_date', playDate).eq('mode', mode).eq('position', position).neq('status', 'pulled').maybeSingle();
       return { ok: false, error: 'slot_taken', ...(b.data ? { blocker: { id: b.data.id as string, title: b.data.title as string } } : {}) };
     }
     // The price lock lives in a DB trigger (migration 0004), so the check and the write are atomic.
@@ -296,7 +300,7 @@ export async function deleteDraft(db: Db, id: string): Promise<DeleteDraftResult
 }
 
 export type EditorCar = {
-  id: string; status: 'draft' | 'approved' | 'pulled'; title: string; city: string | null; district: string | null;
+  id: string; mode: Mode; status: 'draft' | 'approved' | 'pulled'; title: string; city: string | null; district: string | null;
   listedOn: string | null; specs: CarSpecs; description: string; price: number | null; playDate: string | null;
   position: number | null; photos: StoredPhoto[]; aiWarnings: string[]; guessCount: number; updatedAt: string; slotLocked: boolean;
 };
@@ -308,7 +312,7 @@ export async function getCarForEdit(db: Db, id: string): Promise<EditorCar | nul
   const g = await db.from('guesses').select('car_id', { count: 'exact', head: true }).eq('car_id', id);
   if (g.error) throw g.error;
   return {
-    id: data.id, status: data.status, title: data.title, city: data.city, district: data.district,
+    id: data.id, mode: data.mode as Mode, status: data.status, title: data.title, city: data.city, district: data.district,
     listedOn: data.listed_on, specs: normalizeSpecs(data.specs), description: data.description,
     price: data.price === null ? null : Number(data.price), playDate: data.play_date, position: data.position,
     photos: data.photos ?? [], aiWarnings: data.ai_warnings ?? [], guessCount: g.count ?? 0, updatedAt: data.updated_at,

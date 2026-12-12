@@ -6,9 +6,9 @@ import { refreshMosaicLater } from '@/server/mosaic/refresh';
 
 const STATUS: Record<UpdateError, number> = {
   not_found: 404, price_locked: 409, slot_locked: 409, slot_taken: 409, conflict: 409, no_slot: 422,
-  invalid_photos: 422, invalid_price: 422, invalid_date: 422, invalid_position: 422, invalid_field: 422,
+  invalid_photos: 422, invalid_price: 422, invalid_date: 422, invalid_position: 422, invalid_field: 422, invalid_mode: 422,
 };
-const KEYS = ['title', 'city', 'district', 'listedOn', 'specs', 'description', 'price', 'photos', 'playDate', 'position'];
+const KEYS = ['title', 'city', 'district', 'listedOn', 'specs', 'description', 'price', 'photos', 'playDate', 'position', 'mode'];
 
 export const maxDuration = 60;
 

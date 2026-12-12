@@ -6,14 +6,14 @@ import type { ScheduledCar } from '@/server/admin/cars';
 
 afterEach(cleanup);
 const car = (id: string, playDate: string, position: number, status: ScheduledCar['status'], title = `Araba ${id}`): ScheduledCar => ({
-  id, title, status, playDate, position, photoCount: 2,
+  id, title, mode: 'regular', status, playDate, position, photoCount: 2,
 });
 
 describe('Schedule', () => {
   it('lists each day\'s cars with position, title, status badge and an edit link', () => {
     const days = [
-      { date: '2026-12-08', filled: 2, live: false },
-      { date: '2026-12-09', filled: 0, live: false },
+      { date: '2026-12-08', filled: 2, live: false, zorFilled: 0, zorLive: false },
+      { date: '2026-12-09', filled: 0, live: false, zorFilled: 0, zorLive: false },
     ];
     render(<Schedule days={days} cars={[car('a', '2026-12-08', 1, 'approved'), car('b', '2026-12-08', 2, 'pulled'), car('c', '2026-12-08', 3, 'draft', '')]} />);
     const a = screen.getByRole('link', { name: /Araba a/ });
@@ -29,9 +29,9 @@ describe('Schedule', () => {
 
 describe('Schedule: day mosaic', () => {
   const days = [
-    { date: '2026-12-12', filled: 5, live: true },
-    { date: '2026-12-13', filled: 5, live: true },
-    { date: '2026-12-14', filled: 3, live: false },
+    { date: '2026-12-12', filled: 5, live: true, zorFilled: 0, zorLive: false },
+    { date: '2026-12-13', filled: 5, live: true, zorFilled: 0, zorLive: false },
+    { date: '2026-12-14', filled: 3, live: false, zorFilled: 0, zorLive: false },
   ];
   it('a ready day shows its phone mosaic, linked to the full image; a day being made says so; others nothing', () => {
     render(<Schedule days={days} cars={[]} mosaics={{

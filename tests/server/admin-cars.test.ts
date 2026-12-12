@@ -20,9 +20,9 @@ describe('listUpcoming', () => {
     expect(error).toBeNull();
 
     expect(await listUpcoming(db, '2026-12-07', 3)).toEqual([
-      { date: '2026-12-07', filled: 5, live: true },
-      { date: '2026-12-08', filled: 2, live: false },
-      { date: '2026-12-09', filled: 0, live: false },
+      { date: '2026-12-07', filled: 5, live: true, zorFilled: 0, zorLive: false },
+      { date: '2026-12-08', filled: 2, live: false, zorFilled: 0, zorLive: false },
+      { date: '2026-12-09', filled: 0, live: false, zorFilled: 0, zorLive: false },
     ]);
   });
 
@@ -365,7 +365,7 @@ describe('pullCar', () => {
     const repl = await draft({ price: 600_000, photos: [{ path: 'r.webp', width: 1, height: 1 }] });
     expect(await updateCar(db, repl, { playDate: '2030-07-09', position: 5 })).toEqual({ ok: true });
     expect(await approveCar(db, repl)).toEqual({ ok: true });
-    expect((await listUpcoming(db, '2030-07-09', 1))[0]).toEqual({ date: '2030-07-09', filled: 5, live: true });
+    expect((await listUpcoming(db, '2030-07-09', 1))[0]).toEqual({ date: '2030-07-09', filled: 5, live: true, zorFilled: 0, zorLive: false });
     const five = (await listScheduledCars(db, '2030-07-09', '2030-07-09')).filter((c) => c.position === 5);
     expect(five.map((c) => [c.id, c.status])).toEqual([[repl, 'approved'], [ids[4], 'pulled']]);
   });
@@ -443,15 +443,52 @@ describe('listScheduledCars', () => {
 });
 
 describe('zor cars (step 0)', () => {
-  it('listUpcoming counts regular cars only', async () => {
+  it('listUpcoming counts both modes', async () => {
     const P = [1, 2, 3, 4, 5].map((n) => n * 100_000);
     await seedDay(db, '2026-12-07', P);
-    await seedDay(db, '2026-12-07', P, { mode: 'zor' });
+    await seedDay(db, '2026-12-07', P.slice(0, 3), { mode: 'zor' });
     await seedDay(db, '2026-12-08', P.slice(0, 2), { mode: 'zor' });
     expect(await listUpcoming(db, '2026-12-07', 2)).toEqual([
-      { date: '2026-12-07', filled: 5, live: true },
-      { date: '2026-12-08', filled: 0, live: false },
+      { date: '2026-12-07', filled: 5, live: true, zorFilled: 3, zorLive: false },
+      { date: '2026-12-08', filled: 0, live: false, zorFilled: 2, zorLive: false },
     ]);
+  });
+
+  it('moves a draft to zor and back', async () => {
+    const id = await draft();
+    expect(await updateCar(db, id, { mode: 'zor' })).toEqual({ ok: true });
+    expect((await row(id)).mode).toBe('zor');
+    expect(await updateCar(db, id, { mode: 'regular' })).toEqual({ ok: true });
+    expect((await row(id)).mode).toBe('regular');
+  });
+
+  it('rejects an unknown mode', async () => {
+    const id = await draft();
+    expect(await updateCar(db, id, { mode: 'hard' as never })).toEqual({ ok: false, error: 'invalid_mode' });
+    expect((await row(id)).mode).toBe('regular');
+  });
+
+  it('a mode change is a slot change', async () => {
+    const [today] = await seedDay(db, istanbulDate(), [100_000]);
+    expect(await updateCar(db, today, { mode: 'zor' })).toEqual({ ok: false, error: 'slot_locked' });
+    const [future] = await seedDay(db, '2030-03-02', [100_000]);
+    await guess(future);
+    expect(await updateCar(db, future, { mode: 'zor' })).toEqual({ ok: false, error: 'slot_locked' });
+    expect((await row(future)).mode).toBe('regular');
+  });
+
+  it('slot_taken in the target mode', async () => {
+    const holders = await seedDay(db, '2030-03-01', [100_000, 200_000], { mode: 'zor' });
+    const b = await draft({ play_date: '2030-03-01', position: 2 });
+    expect(await updateCar(db, b, { mode: 'zor' })).toEqual({
+      ok: false, error: 'slot_taken', blocker: { id: holders[1], title: 'Zor Araç 2' },
+    });
+  });
+
+  it('listScheduledCars and getCarForEdit include mode', async () => {
+    const [id] = await seedDay(db, '2030-03-03', [100_000], { mode: 'zor' });
+    expect((await listScheduledCars(db, '2030-03-03', '2030-03-03'))[0]).toMatchObject({ mode: 'zor' });
+    expect(await getCarForEdit(db, id)).toMatchObject({ mode: 'zor' });
   });
 
   it('a zor car in the same slot does not block a regular draft', async () => {

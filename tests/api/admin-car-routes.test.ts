@@ -81,6 +81,7 @@ describe('PATCH /api/admin/cars/[id]', () => {
     const row = (await db.from('cars').select('title, status, source_paths').eq('id', id).single()).data;
     expect(row).toEqual({ title: 'Yeni', status: 'draft', source_paths: [] });
     expect((await call(patchRoute.PATCH, id, { listedOn: '2026-99-99' })).status).toBe(422);
+    expect((await call(patchRoute.PATCH, id, { mode: 'hard' })).status).toBe(422);
     expect((await call(patchRoute.PATCH, randomUUID(), { title: 'x' })).status).toBe(404);
     expect((await call(patchRoute.PATCH, 'not-a-uuid', { title: 'x' })).status).toBe(404);
     expect((await call(patchRoute.PATCH, id, [1])).status).toBe(400);
