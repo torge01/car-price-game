@@ -187,3 +187,7 @@ Final review: complete. Out-of-scope notes (stale NEXT-STEPS.md line, historical
 Task 1: Ruling: plan said 'day_score_stats is 0002's body'; the live body is 0005's (30 bins, ln 3) — copied 0005's, caught by the existing bins test — none if wrong (test pins it).
 Task 4: Ruling: test 'a zor car in the same slot does not block a regular draft' passed before Task 4's code — the per-mode cars_slot index from Task 1 already guarantees it; kept as a regression guard — none.
 Task 5: Ruling: listScheduledCars (admin list) still lists every mode, unlabeled — only the owner sees it, and the mode label belongs to step 1's admin work — cost: during the step-1 preview the live admin list shows zor cars without a 'zor' tag.
+  Final: Ruling: re-graded Minor 1 (execute rights rest on default privileges) to Important by effect (live results would fail if defaults were off) — added explicit grant to service_role; no RED test possible locally because local defaults already grant it (verified has_function_privilege service_role=t, anon=f) — cost if wrong: none, grant is additive.
+  Final: minor (deferred): 0008 relies on the CLI's one-transaction apply — comment added, no begin/commit.
+  Final: minor (deferred): NEXT-STEPS could say outright that pushing zor-step0 before 0008 is live breaks only its preview.
+  Final: minor (deferred): no test that two zor cars in one slot clash (per-mode index half-pinned).
