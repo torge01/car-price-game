@@ -90,6 +90,7 @@ Handoff for new chats. Read this first, then the files it points to. Don't re-re
 - Tests: unit and server tests plus an e2e test that plays a past day.
 - DEPLOY ORDER: push 0009 to the live database BEFORE pushing the branch: `npx supabase db push --remote --dry-run` (must list only `0009_late_guesses.sql`), then `npx supabase db push --remote --yes`. Previews use the live DB and the preview code needs the new table; the live code never reads `late_guesses`, so old code plus 0009 is safe.
 - Texts are placeholders (docs/text-review.md "Geçmiş günler" A1–A9). v0 Prompt 9 (docs/design-prompts.md) waits for the owner's design.
+- Known small issue (deferred): the admin car page counts only on-day guesses, so a past car that only has archive guesses looks price-editable and saving a new price fails with the "price locked" message.
 - NEXT: owner tries the preview; texts A1–A9 and Prompt 9 wait for the owner.
 
 ## Chat 12 — New texts, dark screens, gearbox, results show: DONE and live (2026-12-12)

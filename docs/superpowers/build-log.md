@@ -210,3 +210,17 @@ Task 5: Ruling: listScheduledCars (admin list) still lists every mode, unlabeled
   Final: minor (deferred): admin CarEditor preview shows the full listing for zor cars, not the photo-only view.
   Final: Ruling: spec 5.2 said 'conflict' for a held target; plan and code say 'slot_taken' (the existing admin error with the blocker's name) — slot_taken is what the owner already sees for slot clashes — cost: none.
   Final: Ruling: spec 5.4 mentioned the new-car form; the Normal/Zor choice lives on the car page next to day and slot (the upload form has no slot fields) — cost: owner picks Zor after upload, one extra step.
+
+## Chat 13 — step 2 archive (plan docs/superpowers/plans/2026-12-12-step2-archive.md)
+  Pre-flight: Ruling: T2 makes holdsFivePositions generic over `{ position: number }[]` so T3's lean rows fit — the plan's intent (same rule) with a looser type — cost: none.
+  Pre-flight: Ruling: T8 Step 4 (push 0009 to the live DB, push the branch) waits for the owner's yes, per the plan; everything before it runs without stopping — cost: none.
+  Task 1: minor (deferred): archive_day_score_stats returns players 1 with null score when a set has no approved cars (unreachable behind Task 2's live check); archive-sql test ignores the car_guess_stats rpc error.
+  Task 2: Ruling: race between two late guesses on different cars of one slot is not reachable — only one car per slot is approved at a time and submitLateGuess refuses non-approved cars — cost: none.
+  Task 2: minor (deferred): repeated slot/candidate work and ~6 extra DB reads on the final late guess; test setup writes ignore errors; lib archive test never seen red.
+  Task 3: minor (deferred): shelf re-implements the geometric mean instead of dailyScore; no shelf test for boundary dates / pulled-car guess in a finished set / on-day vs late precedence; privacy test relies on the seed title prefix.
+  Task 4: minor (deferred): 200 test doesn't assert guesses stays empty (covered by Task 2 server test).
+  Task 5: minor (deferred): the two past-day page files are near-duplicates; no Game-level zor past test; page tests don't assert Game gets `past`.
+  Task 6: minor (deferred): NO_PLAYER sentinel repeated per page; brittle row regex in the shelf test.
+  Task 7: minor (deferred): `main span` locator works around the hidden Activity copy's duplicate heading; unneeded reload before the shelf click; seeded rank not asserted.
+  Final: minor (deferred): M1 admin editor counts only on-day guesses, so a car with only late guesses looks price-editable and save fails with price_locked (clear error; affects main's admin once 0009 + any late guess exist).
+  Final: fixed I1 (shelf page bg-ink → bg-night) and I2 (a day finished on time, opened from the archive, uses the normal rank line, chart label and share text) — b562b26, suite 565, e2e 4.
