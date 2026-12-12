@@ -11,6 +11,7 @@ alter table cars add column mode text not null default 'regular' check (mode in 
 drop index if exists cars_slot;
 create unique index cars_slot on cars (play_date, mode, position) where play_date is not null and status <> 'pulled';
 
+-- The Supabase CLI applies this file in one transaction, so live calls never see the functions missing.
 -- Drop and recreate rather than overload: an overload next to a defaulted argument makes day_scores(d) ambiguous.
 drop function day_score_stats(date, uuid);
 drop function day_scores(date);
@@ -59,3 +60,5 @@ $$;
 -- Server (service role) only; anon/authenticated would see nothing through RLS anyway.
 revoke execute on function day_scores(date, text) from public, anon, authenticated;
 revoke execute on function day_score_stats(date, uuid, text) from public, anon, authenticated;
+-- Explicit, so the server keeps access even if the project's default privileges ever change (drop+create drops old grants).
+grant execute on function day_scores(date, text), day_score_stats(date, uuid, text) to service_role;
