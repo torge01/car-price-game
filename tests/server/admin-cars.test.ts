@@ -441,3 +441,32 @@ describe('listScheduledCars', () => {
     expect((await listScheduledCars(db, '2026-11-30', '2026-12-02')).map((r) => r.status)).toEqual(['pulled', 'approved']);
   });
 });
+
+describe('zor cars (step 0)', () => {
+  it('listUpcoming counts regular cars only', async () => {
+    const P = [1, 2, 3, 4, 5].map((n) => n * 100_000);
+    await seedDay(db, '2026-12-07', P);
+    await seedDay(db, '2026-12-07', P, { mode: 'zor' });
+    await seedDay(db, '2026-12-08', P.slice(0, 2), { mode: 'zor' });
+    expect(await listUpcoming(db, '2026-12-07', 2)).toEqual([
+      { date: '2026-12-07', filled: 5, live: true },
+      { date: '2026-12-08', filled: 0, live: false },
+    ]);
+  });
+
+  it('a zor car in the same slot does not block a regular draft', async () => {
+    await seedDay(db, '2030-02-20', [100_000], { mode: 'zor' });
+    const b = await draft();
+    expect(await updateCar(db, b, { playDate: '2030-02-20', position: 1 })).toEqual({ ok: true });
+  });
+
+  it('names the blocker of the same mode', async () => {
+    const [holder] = await seedDay(db, '2030-02-21', [100_000]);
+    await db.from('cars').update({ title: 'Tutan Araba' }).eq('id', holder);
+    await seedDay(db, '2030-02-21', [100_000], { mode: 'zor' });
+    const b = await draft();
+    expect(await updateCar(db, b, { playDate: '2030-02-21', position: 1 })).toEqual({
+      ok: false, error: 'slot_taken', blocker: { id: holder, title: 'Tutan Araba' },
+    });
+  });
+});

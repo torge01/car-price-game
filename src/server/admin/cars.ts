@@ -11,7 +11,7 @@ export type UpcomingDay = { date: string; filled: number; live: boolean };
 export type DraftSummary = { id: string; title: string; createdAt: string };
 
 /**
- * `days` consecutive dates from `from`; `filled` counts the positions held by approved or pulled cars (a draft may hold
+ * `days` consecutive dates from `from`; `filled` counts the positions held by approved or pulled regular cars (a draft may hold
  * a slot too, it just does not count). A pulled car and its replacement share a position, so they count once.
  */
 export async function listUpcoming(db: Db, from: string, days: number): Promise<UpcomingDay[]> {
@@ -19,6 +19,7 @@ export async function listUpcoming(db: Db, from: string, days: number): Promise<
   const { data, error } = await db
     .from('cars')
     .select('play_date, position')
+    .eq('mode', 'regular')
     .in('status', ['approved', 'pulled'])
     .gte('play_date', dates[0])
     .lte('play_date', dates[dates.length - 1]);
@@ -104,7 +105,7 @@ function sameEntry(a: StoredPhoto, b: StoredPhoto) {
 }
 
 type CarRow = {
-  status: string; photos: StoredPhoto[]; ai_warnings: string[]; play_date: string | null; position: number | null;
+  status: string; mode: 'regular' | 'zor'; photos: StoredPhoto[]; ai_warnings: string[]; play_date: string | null; position: number | null;
 };
 
 export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<UpdateResult> {
@@ -124,7 +125,7 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
   }
   if (has('photos') && !Array.isArray(patch.photos)) return fail('invalid_photos');
 
-  const found = await db.from('cars').select('status, photos, ai_warnings, play_date, position').eq('id', id).maybeSingle();
+  const found = await db.from('cars').select('status, mode, photos, ai_warnings, play_date, position').eq('id', id).maybeSingle();
   if (found.error) throw found.error;
   if (!found.data) return fail('not_found');
   const car = found.data as CarRow;
@@ -192,7 +193,7 @@ export async function updateCar(db: Db, id: string, patch: CarPatch): Promise<Up
     const msg = `${res.error.message} ${res.error.details ?? ''}`;
     if (res.error.code === '23505' && msg.includes('cars_slot')) {
       // Name the car that actually holds the slot, not a pulled car sharing it.
-      const b = await db.from('cars').select('id, title').eq('play_date', playDate).eq('position', position).neq('status', 'pulled').maybeSingle();
+      const b = await db.from('cars').select('id, title').eq('play_date', playDate).eq('mode', car.mode).eq('position', position).neq('status', 'pulled').maybeSingle();
       return { ok: false, error: 'slot_taken', ...(b.data ? { blocker: { id: b.data.id as string, title: b.data.title as string } } : {}) };
     }
     // The price lock lives in a DB trigger (migration 0004), so the check and the write are atomic.
